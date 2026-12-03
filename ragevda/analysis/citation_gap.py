@@ -17,10 +17,9 @@ From this we derive:
 
 from __future__ import annotations
 
-import logging
 import re
-from collections import Counter, defaultdict
-from dataclasses import dataclass, field
+from collections import Counter
+from dataclasses import dataclass
 from typing import Dict, List, Optional, Set
 
 from .context import AnalysisContext

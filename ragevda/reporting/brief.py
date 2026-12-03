@@ -14,10 +14,9 @@ Two copy-paste deliverables for content teams:
 
 from __future__ import annotations
 
-import logging
 import os
 import json
-from typing import Any, Dict, List
+from typing import Dict, List
 
 from ..utils import get_logger
 

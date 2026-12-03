@@ -1,22 +1,23 @@
-# RAG-EVDA Configuration Template
+# SOVRA Configuration Template
 # ================================
 # Fill in YOUR real brand details below. Every field requires genuine data
-# for accurate vector-proximity and RAG-visibility analysis.
-# Do NOT use placeholder names like "Acme", "Widget", "CompA", etc.
+# for accurate vector-proximity and share-of-voice analysis.
+# Do NOT use placeholder names like "Widget", "CompA", "CompB", etc.
+# The values shipped here are a runnable demo: Northwind Analytics vs
+# Acme Insights / Vertex Metrics on semantic relevance.
 
 # ---- REQUIRED: Your brand ----
-target_brand: "YourBrand"          # Your actual company/brand name
+target_brand: "Northwind Analytics"
 
 # ---- REQUIRED: Topics your brand competes for in AI search ----
 industry_topics:
-  - "your main industry topic"     # e.g. "predictive analytics software"
-  - "secondary topic"              # e.g. "customer churn prediction"
-  - "tertiary topic"               # e.g. "SaaS pipeline analytics"
+  - "semantic relevance"
+  - "AI search visibility"
 
 # ---- REQUIRED: Your direct competitors ----
 competitor_entities:
-  - "CompetitorA"                  # Your top direct competitor
-  - "CompetitorB"                  # Your second competitor
+  - "Acme Insights"
+  - "Vertex Metrics"
 
 # ---- Harvesting settings ----
 crawl_depth: 50                    # Pages per search query (1-200)
@@ -61,10 +62,10 @@ search_intent: "informational"     # informational | transactional | comparison 
 query_templates: null              # Override intent template set
 # Ontology aliases / sub-brands extend NER + query expansion
 ontology_aliases: {}
-  # "YourBrand": ["YourBrand Pro", "YourBrand Enterprise"]
+  # "Northwind Analytics": ["Northwind Cloud", "Northwind Labs"]
 # Custom entity weighting (relative importance, default 1.0)
 entity_weighting: {}
-  # "YourBrand": 1.5
+  # "Northwind Analytics": 1.5
 # Historical ground-truth corpora (PDF/MD/TXT) compared against web RAG vectors
 corpus_files: []
   # - "./docs/your-whitepaper.pdf"
@@ -119,8 +120,8 @@ prompt_frames: ["informational", "transactional", "comparison"]
 personas: ["default"]
 prompt_volume: 5                   # repeats per prompt frame x persona
 
-# ---- P2 hygiene: llms.txt + MCP (coding agents only; zero AIO/ranking
-# effect per Google May-2026 guide; off by default) ----
+# ---- P2 hygiene: llms.txt + MCP (coding agents only; zero direct ranking
+# effect per Google May-2026 guide; off by default, optional) ----
 generate_llms_txt: false
 site_base_url: null                # e.g. "https://yourcompany.com"
 mcp_tools: ["get_pricing", "check_stock"]
@@ -143,3 +144,45 @@ api_key: null                      # or env RAGEVDA_API_KEY (web/API auth)
 job_retention_days: 30
 fetch_allowlist: []                # optional outbound-fetch domain allowlist
 drift_webhook_url: null            # Slack-compatible webhook for drift alerts
+
+# ---- New-feature surface (opt-in; no effect until wired into a run) ----
+auth:
+  enabled: false
+  provider: local
+  api_key_env: RAGEVDA_API_KEY
+
+tenancy:
+  enabled: false
+  tenant_id: null
+  isolation: corpus
+
+rate_limit:
+  enabled: false
+  requests_per_minute: 60
+  burst: 10
+  per_tenant: true
+
+observed_answers:
+  enabled: false
+  engines: []
+  repeats: 5
+
+crawler_logs:
+  enabled: false
+  path: null
+  bots: ["GPTBot", "OAI-SearchBot", "ClaudeBot", "PerplexityBot"]
+
+entity_kg:
+  enabled: false
+  aliases: {}
+  relations: []
+
+mmm:
+  enabled: false
+  model: null
+  channels: []
+
+share_of_source:
+  enabled: false
+  weight_by: citations
+  top_n: 20

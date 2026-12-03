@@ -23,11 +23,11 @@ Enterprise / advanced inputs (added for the full product):
 
 from __future__ import annotations
 
+import datetime
 import json
-import logging
 import os
 from dataclasses import dataclass, field, asdict
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 import yaml
 
@@ -54,6 +54,20 @@ _MIN_NAME_LEN = 2
 _MAX_TOPICS = 20
 # Maximum allowed number of competitor entities.
 _MAX_COMPETITORS = 15
+MAX_CRAWL_DEPTH = 200
+LITE_RESOURCE_CAPS = (
+    ("crawl_depth", 20),
+    ("max_pages", 60),
+    ("max_search_queries", 30),
+    ("max_concurrency", 4),
+)
+DEFAULT_ATTRIBUTION_WINDOW_DAYS = 90
+MAX_ATTRIBUTION_WINDOW_DAYS = 3650
+DEFAULT_WEBHOOK_ALLOWLIST = ["hooks.slack.com"]
+SECRET_CONFIG_FIELDS = frozenset({
+    "brave_api_key", "tavily_api_key", "exa_api_key", "youtube_api_key",
+    "api_key", "gsc_credentials", "slack_webhook_url", "drift_webhook_url",
+})
 
 # The AI "engine matrix" -- the answer engines + search interfaces whose RAG
 # retrieval behaviour we model. 2026 daily-tracking set (10): ChatGPT, Gemini,
@@ -114,6 +128,20 @@ DEFAULT_CHUNK_OVERLAP_TOKENS = 64
 # ---------------------------------------------------------------------------
 # Config dataclass
 # ---------------------------------------------------------------------------
+
+def redacted_dict(cfg: "RunConfig") -> Dict[str, Any]:
+    """Return ``cfg`` as a dict with every secret field replaced by a marker."""
+    def _scrub(value: Any) -> Any:
+        if isinstance(value, dict):
+            return {
+                k: "[REDACTED]" if k in SECRET_CONFIG_FIELDS else _scrub(v)
+                for k, v in value.items()
+            }
+        if isinstance(value, (list, tuple)):
+            return [_scrub(v) for v in value]
+        return value
+    return _scrub(asdict(cfg))
+
 
 @dataclass
 class RunConfig:
@@ -263,6 +291,11 @@ class RunConfig:
     gsc_credentials: Optional[str] = None
     ga4_property: Optional[str] = None
     attribution_cadence: str = "daily"
+    # Explicit dates win; otherwise the last ``attribution_window_days`` days
+    # ending today are used (never a frozen calendar window).
+    attribution_window_days: int = DEFAULT_ATTRIBUTION_WINDOW_DAYS
+    attribution_start_date: Optional[str] = None
+    attribution_end_date: Optional[str] = None
 
     # --- P1: Multilingual + geo-split ---------------------------------------
     languages: List[str] = field(default_factory=lambda: ["en"])
@@ -273,6 +306,8 @@ class RunConfig:
     job_retention_days: int = 30
     fetch_allowlist: List[str] = field(default_factory=list)
     drift_webhook_url: Optional[str] = None
+    webhook_allowlist: List[str] = field(
+        default_factory=lambda: list(DEFAULT_WEBHOOK_ALLOWLIST))
     reranker_model: str = "BAAI/bge-reranker-v2-m3"
     use_hybrid_retrieval: bool = True
 
@@ -332,13 +367,13 @@ class RunConfig:
 
         if self.crawl_depth < 1:
             raise ValueError("crawl_depth must be >= 1")
-        if self.crawl_depth > 200:
+        if self.crawl_depth > MAX_CRAWL_DEPTH:
             # hard safety cap to avoid abusive scraping (logged, never silent)
             logger.warning(
-                "crawl_depth=%s exceeds the hard safety cap; clamped to 200",
-                self.crawl_depth,
+                "crawl_depth=%s exceeds the hard safety cap; clamped to %s",
+                self.crawl_depth, MAX_CRAWL_DEPTH,
             )
-            self.crawl_depth = 200
+            self.crawl_depth = MAX_CRAWL_DEPTH
 
         if self.harvester not in ("duckduckgo", "searxng", "file", "multi", "answers"):
             raise ValueError("harvester must be duckduckgo | searxng | file | multi | answers")
@@ -399,6 +434,24 @@ class RunConfig:
                 raise ValueError(f"{v} must be in [0, 1]")
         if self.attribution_cadence not in ("daily", "weekly", "manual"):
             raise ValueError("attribution_cadence must be daily | weekly | manual")
+        if not 1 <= self.attribution_window_days <= MAX_ATTRIBUTION_WINDOW_DAYS:
+            raise ValueError(
+                f"attribution_window_days must be in [1, {MAX_ATTRIBUTION_WINDOW_DAYS}]")
+        for label, value in (("attribution_start_date", self.attribution_start_date),
+                             ("attribution_end_date", self.attribution_end_date)):
+            if value is None:
+                continue
+            try:
+                datetime.date.fromisoformat(str(value))
+            except ValueError as exc:
+                raise ValueError(f"{label} must be YYYY-MM-DD") from exc
+        if self.attribution_start_date and self.attribution_end_date \
+                and str(self.attribution_start_date) > str(self.attribution_end_date):
+            raise ValueError("attribution_start_date must be <= attribution_end_date")
+        if self.webhook_allowlist is None:
+            self.webhook_allowlist = list(DEFAULT_WEBHOOK_ALLOWLIST)
+        self.webhook_allowlist = [str(h).strip().lower()
+                                  for h in self.webhook_allowlist if str(h).strip()]
         if self.job_retention_days < 1:
             raise ValueError("job_retention_days must be >= 1")
         # Env-key fallback: keys may live in env instead of YAML (never commit keys).
@@ -452,18 +505,18 @@ class RunConfig:
             (f"competitor #{i + 1}", c)
             for i, c in enumerate(self.competitor_entities)
         ]
-        for field, raw in labelled:
+        for label, raw in labelled:
             name = raw.strip().lower().rstrip(".")
             if name in _BARE_SUFFIXES:
                 raise ValueError(
-                    f"{field} is just {raw.strip()!r} — that's a company suffix, "
+                    f"{label} is just {raw.strip()!r} — that's a company suffix, "
                     f"not a complete name. This usually means a comma split a "
                     f"company name (e.g. 'Foo, Ltd'). Enter the full name "
                     f"without the comma (e.g. 'Foo Ltd')."
                 )
             if name in _GENERIC_NAMES or name.startswith("your ") or name.startswith("competitor"):
                 raise ValueError(
-                    f"{field} {raw.strip()!r} looks like a placeholder/generic demo value. "
+                    f"{label} {raw.strip()!r} looks like a placeholder/generic demo value. "
                     "Use your REAL brand/company/topic names — generic placeholders "
                     "produce useless generic output and are blocked."
                 )
@@ -493,6 +546,11 @@ class RunConfig:
                 raise ValueError("Config must be .yaml/.yml or .json")
         if not isinstance(data, dict):
             raise ValueError("Config root must be a mapping")
+        from .config_schema import validate_dict
+        data = validate_dict(data)
+        import dataclasses
+        names = {f.name for f in dataclasses.fields(cls)}
+        data = {k: v for k, v in data.items() if k in names}
         return cls(**data)
 
     # -----------------------------------------------------------------------

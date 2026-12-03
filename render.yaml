@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: ragevda-lite
+    name: sovra-lite
     plan: free
     env: docker
     dockerfilePath: ./Dockerfile.render

@@ -1225,7 +1225,6 @@ def _local_services(scan: Dict[str, dict]) -> Dict[str, str]:
 
 def _installed_spacy_models() -> List[str]:
     try:
-        import spacy
         from spacy.util import get_installed_models
 
         return sorted(get_installed_models())
@@ -1572,8 +1571,8 @@ def probe(input_text: str, depth: int = 8) -> Dict[str, Any]:
     spacy_model = "en_core_web_sm"
     spacy_models = _installed_spacy_models()
     if spacy_models:
-        for cand in (f"en_core_web_sm", f"en_core_web_md", f"en_core_web_lg",
-                     f"xx_ent_wiki_sm"):
+        for cand in ("en_core_web_sm", "en_core_web_md", "en_core_web_lg",
+                     "xx_ent_wiki_sm"):
             if cand in spacy_models:
                 spacy_model = cand
                 break

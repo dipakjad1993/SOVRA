@@ -1,4 +1,4 @@
-# Contributing to RAG-EVDA
+# Contributing to SOVRA
 
 Thanks for your interest — contributions that keep every number **real and
 verifiable** are welcome.
@@ -11,7 +11,8 @@ verifiable** are welcome.
 2. **`require_real_models=True` is the default path.** Any new model fallback must
    hard-fail under this flag and be covered by a test asserting the `RuntimeError`.
 3. **Small atomic PRs.** One feature/fix per PR, with tests. See `EVAL.md` for how
-   to validate against the offline demo corpus.
+   to validate against the offline demo corpus. The import path stays `ragevda`
+   for backward compatibility; user-facing names are SOVRA.
 
 ## Development setup
 
@@ -19,16 +20,19 @@ verifiable** are welcome.
 python -m venv .venv
 .venv\Scripts\activate          # Windows
 # source .venv/bin/activate     # Linux / macOS
-pip install -r requirements.txt
-pip install pytest ruff         # dev tools (not shipped)
+pip install -e .
+pip install -e ".[dev]"         # pytest, ruff, mypy, pip-audit
 python -m spacy download en_core_web_sm
 ```
 
 ## Checks before opening a PR
 
 ```bash
-make test    # fast unit tests — no network, no models
-make lint    # ruff check
+make test        # fast unit tests — no network, no models
+make test-geo    # unit + GEO quality gates (pytest --geo)
+make lint        # ruff check
+make typecheck   # mypy
+make verify      # test-geo + lint + version check (3.0.0 everywhere)
 ```
 
 - New harvesters: add a fixture-based test under `tests/` (recorded HTML, never

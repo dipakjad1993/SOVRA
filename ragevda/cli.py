@@ -19,9 +19,7 @@ Usage
 from __future__ import annotations
 
 import argparse
-import json
 import logging
-import sys
 from typing import List
 
 from . import __version__
@@ -34,10 +32,10 @@ logger = get_logger("ragevda.cli")
 
 def _build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        prog="ragevda",
-        description="RAG Corpus Entity & Vector Distance Auditor (zero-cost).",
+        prog="sovra",
+        description="SOVRA — enterprise AI-search (GEO) share-of-voice intelligence (zero-cost, local).",
     )
-    p.add_argument("--version", action="version", version=f"ragevda {__version__}")
+    p.add_argument("--version", action="version", version=f"sovra {__version__}")
     p.add_argument("-v", "--verbose", action="store_true", help="debug logging")
     sub = p.add_subparsers(dest="command", required=True)
 
@@ -67,8 +65,8 @@ def _build_parser() -> argparse.ArgumentParser:
     pq.add_argument("--competitors", required=True, nargs="+")
     pq.add_argument("--depth", type=int, default=30)
     pq.add_argument("--locality", default=None)
-    pq.add_argument("--harvester", default="duckduckgo",
-                    choices=["duckduckgo", "searxng", "file"])
+    pq.add_argument("--harvester", default="multi",
+                    choices=["duckduckgo", "searxng", "file", "multi", "answers"])
     pq.add_argument("--searxng-url", default=None)
     pq.add_argument("--prefer-searxng", dest="prefer_searxng",
                     action="store_true", default=False,
@@ -94,7 +92,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
 def _prompt_init_config() -> dict:
     """Interactively prompt for real config inputs instead of generating demo data."""
-    print("\n=== RAG-EVDA Configuration Generator ===")
+    print("\n=== SOVRA Configuration Generator ===")
     print("This tool requires REAL brand/company names and topics for accurate analysis.\n")
 
     brand = input("Target brand name: ").strip()
@@ -126,7 +124,7 @@ def _prompt_init_config() -> dict:
         "competitor_entities": comps,
         "crawl_depth": depth,
         "locality": locality,
-        "harvester": "duckduckgo",
+        "harvester": "multi",
         "embedding_model": DEFAULT_EMBEDDING_MODEL,
         "spacy_model": DEFAULT_SPACY_MODEL,
         "output_dir": "./ragevda_output",
@@ -220,7 +218,7 @@ def main(argv: List[str] = None) -> int:
 
 def _prompt_inputs() -> "RunConfig":
     """Prompt for the five Section-2 inputs, then build a config."""
-    print("\n=== RAG-EVDA inputs ===")
+    print("\n=== SOVRA inputs ===")
     brand = input("1) Target brand name: ").strip()
     while not brand:
         brand = input("   (required) Target brand name: ").strip()
@@ -243,7 +241,7 @@ def _prompt_inputs() -> "RunConfig":
     locality = input("5) Locality / geo target (optional, e.g. US/UK): ").strip()
     locality = locality or None
 
-    harvester = input("   Harvester [duckduckgo/searxng/file] (default duckduckgo): ").strip() or "duckduckgo"
+    harvester = input("   Harvester [multi/searxng/file/duckduckgo/answers] (default multi): ").strip() or "multi"
 
     searxng_url = None
     corpus_dir = None

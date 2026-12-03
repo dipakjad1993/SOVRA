@@ -10,12 +10,10 @@ from __future__ import annotations
 
 import glob
 import hashlib
-import logging
 import os
-import time
 from typing import List, Optional
 
-from .base import Document, new_document, domain_of
+from .base import Document, new_document
 from .cleaner import extract_text
 from ..utils import get_logger, normalize_text
 

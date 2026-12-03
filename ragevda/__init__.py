@@ -1,9 +1,9 @@
-"""RAG Corpus Entity & Vector Distance Auditor (RAG-EVDA).
+"""SOVRA — Know your share of voice before the answer is written.
 
-A zero-cost, local intelligence engine that audits how modern AI search
+A zero-cost, local-first intelligence engine that audits how modern AI search
 engines (Gemini, SearchGPT, Google AI Overviews) semantically perceive a
 brand relative to its competitors inside a retrieval-augmented-generation
-(RAG) corpus.
+(RAG) corpus. The ``ragevda`` import path is kept for backward compatibility.
 
 Package layout
 --------------

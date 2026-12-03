@@ -14,9 +14,6 @@ server-side-generated bar charts.  Includes:
 from __future__ import annotations
 
 import html
-import json
-import logging
-import os
 from typing import Any, Dict, Optional
 
 from ..utils import get_logger
@@ -597,7 +594,7 @@ def render_dashboard(data: Dict[str, Any]) -> str:
     )
 
     # ---- methodology (Feature A–D + outputs) -----------------------
-    methodology = f"""
+    methodology = """
     <div class="method">
       <h3>Feature A — Zero-Cost Headless Web Harvester</h3>
       <p><b>What it does:</b> Pulls the top web pages, Reddit discussions and news

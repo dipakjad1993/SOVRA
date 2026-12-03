@@ -7,7 +7,7 @@ import hashlib
 import re
 import time
 import unicodedata
-from typing import Iterable, List, Optional
+from typing import List, Optional
 
 # ---------------------------------------------------------------------------
 # Logging
@@ -181,6 +181,7 @@ class HttpClient:
         last_exc: Optional[Exception] = None
         for attempt in range(1, self.max_retries + 1):
             try:
+                assert_url_allowed(current, self.allowlist)
                 resp = self._client.get(current, **kwargs)
                 # Manual redirect chain (max 3 hops), each hop SSRF-validated.
                 hops = 0
@@ -198,6 +199,8 @@ class HttpClient:
                 except Exception:  # noqa: BLE001
                     pass
                 return resp
+            except ValueError:
+                raise
             except Exception as exc:  # noqa: BLE001 - network resilience
                 last_exc = exc
                 backoff = min(30.0, (2 ** (attempt - 1)) * 0.5 + random.uniform(0, 0.5))

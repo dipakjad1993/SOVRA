@@ -24,9 +24,8 @@ corpus-derived templates).
 
 from __future__ import annotations
 
-import logging
 import re
-from collections import Counter, defaultdict
+from collections import defaultdict
 from typing import Dict, List
 
 from ..utils import get_logger

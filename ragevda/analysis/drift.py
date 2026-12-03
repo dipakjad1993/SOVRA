@@ -20,7 +20,6 @@ carries its own full history.
 
 from __future__ import annotations
 
-import logging
 import os
 from typing import Dict, List, Optional
 
@@ -135,6 +134,20 @@ class DriftStore:
             for r in rows
         ]
 
+    def prune(self, brand: str, keep: int = 60) -> None:
+        if not self.available:
+            return
+        try:
+            self.con.execute("""
+                DELETE FROM drift_snapshots
+                WHERE brand=? AND job_id NOT IN (
+                    SELECT job_id FROM drift_snapshots WHERE brand=?
+                    ORDER BY generated_at DESC LIMIT ?
+                )
+            """, [brand, brand, max(1, int(keep))])
+        except Exception:  # noqa: BLE001
+            pass
+
     def close(self) -> None:
         if self.con is not None and self.available:
             self.con.close()
@@ -223,6 +236,7 @@ def compute_drift(store: DriftStore, job_id: str, generated_at: str,
         })
 
     store.snapshot(job_id, generated_at, brand, snap)
+    store.prune(brand, int(getattr(config, "drift_history_keep", 60) or 60))
 
     per_topic_drift: List[Dict] = []
     alerts: List[Dict] = []
@@ -249,7 +263,7 @@ def compute_drift(store: DriftStore, job_id: str, generated_at: str,
             "trend_proximity_per_run": round(_linear_trend(hist_prox), 4),
             "trend_invisibility_per_run": round(_linear_trend(hist_inv), 3),
             "trend_sov_per_run": round(_linear_trend(hist_sov), 3),
-            "forecast_next_proximity": forecast_next(hist_prox + [s["proximity"]]),
+            "forecast_next_proximity": forecast_next(hist_prox),
             "anomaly": False,
             "anomaly_metric": None,
         }

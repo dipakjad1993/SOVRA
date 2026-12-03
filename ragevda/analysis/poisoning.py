@@ -23,7 +23,6 @@ can disavow / disassociate before it surfaces in AI answers.
 
 from __future__ import annotations
 
-import logging
 import re
 from collections import Counter, defaultdict
 from typing import Dict, List

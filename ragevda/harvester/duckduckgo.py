@@ -11,12 +11,11 @@ from __future__ import annotations
 
 import concurrent.futures as cf
 import hashlib
-import logging
 import re
 import time
 from typing import Dict, List, Optional
 
-from .base import Document, new_document, domain_of, robots_allowed
+from .base import Document, new_document, robots_allowed
 from .cleaner import extract_text
 from ..utils import HttpClient, get_logger
 

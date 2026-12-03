@@ -16,7 +16,6 @@ gap, invisibility and recommendation analyzers.
 
 from __future__ import annotations
 
-import logging
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Set
@@ -59,6 +58,8 @@ class AnalysisContext:
     ner_kind: str = ""
     embedding_model: str = ""
     ner_model: str = ""
+    vector_index: Optional[object] = None
+    embedder: Optional[Embedder] = None
 
 
 def build_context(config, docs: List[Document], embedder: Embedder,
@@ -91,6 +92,7 @@ def build_context(config, docs: List[Document], embedder: Embedder,
         embedding_kind=embedder.kind(), ner_kind=ner.kind(),
         embedding_model=getattr(embedder, "used_model", "") or config.embedding_model,
         ner_model=getattr(ner, "used_model", "") or config.spacy_model,
+        embedder=embedder,
     )
     if not all_chunks:
         logger.warning("no chunks to embed; corpus may be empty")
@@ -196,7 +198,7 @@ def build_context(config, docs: List[Document], embedder: Embedder,
             _vidx = VectorIndex(dim)
             _vidx.add([f"{o}#{i}" for i, o in enumerate(chunk_owner)],
                       np.stack(chunk_vecs, axis=0))
-            ctx.vector_index = _vidx  # type: ignore[attr-defined]
+            ctx.vector_index = _vidx
     except Exception:  # noqa: BLE001
         pass
 

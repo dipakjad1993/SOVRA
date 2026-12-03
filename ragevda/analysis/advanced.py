@@ -16,7 +16,6 @@ narrative page:
 
 from __future__ import annotations
 
-import logging
 from typing import Dict
 
 from ..nlp.llm import LLMGapEngine, llm_gap_summary
@@ -158,7 +157,8 @@ def run_advanced(ctx, config, proximity_rows, citation_result,
                     if getattr(d, "source_type", "") == "answer" and (getattr(d, "text", "") or "").strip()]
         from ..nlp import Embedder as _Emb
         try:
-            result["citation_reverse"] = reverse_citations(_answers, ctx.docs, _Emb(ctx.embedding_model))
+            _emb = ctx.embedder or _Emb(ctx.embedding_model)
+            result["citation_reverse"] = reverse_citations(_answers, ctx.docs, _emb)
         except Exception:
             result["citation_reverse"] = {"steals": [], "method": "embedder unavailable"}
     except Exception as exc:  # noqa: BLE001
@@ -219,9 +219,11 @@ def run_advanced(ctx, config, proximity_rows, citation_result,
         _samples = {}
         for d in (ctx.docs or []):
             if getattr(d, "source_type", "") == "answer":
-                key = getattr(d, "url", "") or getattr(d, "title", "") or "answer"
-                _samples.setdefault(str(key), []).append(
-                    float(getattr(d, "topic_relevance", 0.0) or 0.0) or 0.5)
+                key = (getattr(d, "url", "") or getattr(d, "title", "") or "answer")
+                key = str(key).rsplit("/", 1)[0]
+                per = ctx.doc_topic_max_sim.get(getattr(d, "doc_id", ""), {}) or {}
+                score = max(per.values()) if per else 0.5
+                _samples.setdefault(key, []).append(float(score))
         result["volatility"] = volatility_report(
             _samples or None, result.get("drift"),
             int(getattr(config, "answer_repeats", 5) or 5))

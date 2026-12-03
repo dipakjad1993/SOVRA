@@ -96,7 +96,7 @@ class Schedule:
             "search_intent": self.search_intent,
             "chunk_tokens": self.chunk_tokens,
             "chunk_overlap_tokens": self.chunk_overlap_tokens,
-            "engine_matrix": ",".join(self.engine_matrix),
+            "engine_matrix": list(self.engine_matrix),
             "require_real_models": True,
             "use_llm": True,
             "dedupe_near": True,

@@ -17,34 +17,42 @@ from typing import Dict
 
 
 def gsc_attribution(config) -> Dict:
+    import datetime as _dt
     creds = getattr(config, "gsc_credentials", "") or os.environ.get("GSC_CREDENTIALS", "")
     if not creds:
         return {"configured": False,
-                "note": ("set gsc_credentials (service-account JSON) for Gen-AI impressions "
-                         "(AI Overviews + AI Mode by Pages/Countries/Devices; impressions only, "
-                         "clicks unavailable per Google). Pull AI Mode queries from the regular "
-                         "Performance report — the AI report has no query dimension.")}
+                "note": ("set gsc_credentials (service-account JSON) for Gen-AI impressions + clicks + CTR "
+                         "(AI Overviews + AI Mode + Discover by Pages/Countries/Devices; no query dimension "
+                         "in the AI report). Pull AI Mode queries from the regular Performance report.")}
     if not os.path.exists(str(creds)):
-        return {"configured": False,
-                "error": f"gsc_credentials file not found: {creds}"}
+        return {"configured": False, "error": "gsc_credentials file not found"}
     try:
-        # Lazy google-api client; fail-open with actionable error.
         from google.oauth2 import service_account  # type: ignore
         from googleapiclient.discovery import build  # type: ignore
         creds_obj = service_account.Credentials.from_service_account_file(
             str(creds), scopes=["https://www.googleapis.com/auth/webmasters.readonly"])
         svc = build("searchconsole", "v1", credentials=creds_obj, cache_discovery=False)
         site = getattr(config, "site_base_url", "") or ""
-        out: Dict = {"configured": True, "credentials": str(creds),
-                     "report": "Search Generative AI: impressions only (clicks unavailable per Google)",
+        start = getattr(config, "attribution_start_date", None)
+        end = getattr(config, "attribution_end_date", None)
+        window = int(getattr(config, "attribution_window_days", 90) or 90)
+        if not (start and end):
+            end_d = _dt.date.today()
+            start_d = end_d - _dt.timedelta(days=max(1, window))
+            start = str(start_d)
+            end = str(end_d)
+        out: Dict = {"configured": True,
+                     "report": "Search Generative AI: impressions + clicks + CTR",
                      "cadence": getattr(config, "attribution_cadence", "daily"),
+                     "attribution_window_days": window,
+                     "start_date": start, "end_date": end,
                      "ai_mode_queries_source": "regular Performance report (dimension: query)"}
         if site:
             try:
                 res = svc.searchanalytics().query(
                     siteUrl=site, body={
-                        "startDate": "2026-08-01", "endDate": "2026-09-15",
-                        "dimensions": ["page", "country", "device"],
+                        "startDate": start, "endDate": end,
+                        "dimensions": ["page", "country", "device", "searchAppearance"],
                         "rowLimit": 100}).execute()
                 out["genai_rows"] = (res.get("rows", []) or [])[:100]
             except Exception as exc:  # noqa: BLE001
@@ -65,7 +73,7 @@ def ga4_attribution(config) -> Dict:
     channels = ["chatgpt.com", "perplexity.ai", "gemini.google.com", "claude.ai"]
     out: Dict = {"configured": True, "property": prop, "channels": channels,
                  "cadence": getattr(config, "attribution_cadence", "daily"),
-                 "sku_tracking": True}
+                 "sku_tracking": False}
     try:
         from google.analytics.data_v1beta import BetaAnalyticsDataClient  # type: ignore
         from google.analytics.data_v1beta.types import (DateRange, Dimension, Metric,  # type: ignore
@@ -77,11 +85,14 @@ def ga4_attribution(config) -> Dict:
             kwargs["credentials"] = service_account.Credentials.from_service_account_file(
                 str(creds_path))
         client = BetaAnalyticsDataClient(**{k: v for k, v in kwargs.items() if v})
+        _window = int(getattr(config, "attribution_window_days", 90) or 90)
+        _start = getattr(config, "attribution_start_date", None) or f"{max(1, _window)}daysAgo"
+        _end = getattr(config, "attribution_end_date", None) or "today"
         req = RunReportRequest(
             property_=f"properties/{prop}",
             dimensions=[Dimension(name="sessionSource"), Dimension(name="date")],
             metrics=[Metric(name="sessions")],
-            date_ranges=[DateRange(start_date="30daysAgo", end_date="today")])
+            date_ranges=[DateRange(start_date=_start, end_date=_end)])
         resp = client.run_report(req)
         rows = []
         for r in resp.rows or []:
@@ -103,7 +114,10 @@ def post_slack_alert(config, text: str) -> Dict:
         return {"posted": False, "note": "set drift_webhook_url for Slack alerts"}
     try:
         import httpx
-        r = httpx.post(url, json={"text": text[:3000]}, timeout=15)
+        from .utils import assert_url_allowed
+        allowlist = getattr(config, "webhook_allowlist", None) or ["hooks.slack.com"]
+        assert_url_allowed(url, allowlist=allowlist)
+        r = httpx.post(url, json={"text": text[:3000]}, timeout=15, follow_redirects=False)
         return {"posted": r.status_code < 300, "status": r.status_code}
     except Exception as exc:  # noqa: BLE001
         return {"posted": False, "error": str(exc)}

@@ -9,13 +9,11 @@ brand is -- the structural signal behind the RAG Invisibility Index.
 
 from __future__ import annotations
 
-import logging
-from collections import defaultdict
-from typing import Dict, Iterable, List, Optional, Tuple
+from typing import Dict, List, Optional
 
 import networkx as nx
 
-from ..utils import get_logger, normalize_text
+from ..utils import get_logger
 
 logger = get_logger("ragevda.nlp.cooccurrence")
 

@@ -1,10 +1,10 @@
-# RAG-EVDA — RAG Corpus Entity & Vector Distance Auditor
+# SOVRA — Know your share of voice before the answer is written.
 
 ![CI](https://github.com/dipakjad1993/RAG-Corpus-Entity-Vector-Distance-Auditor/actions/workflows/ci.yml/badge.svg)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![License: MIT](https://img.shields.io/badge/License-MIT-green)
 ![Local-only](https://img.shields.io/badge/LLM-100%25%20local-orange)
-![Version](https://img.shields.io/badge/version-2.2.0-black)
+![Version](https://img.shields.io/badge/version-3.0.0-black)
 [![Live demo](https://img.shields.io/badge/demo-live%20on%20Render-brightgreen)](https://rag-corpus-entity-vector-distance-auditor.onrender.com/)
 
 > **Try it live:** https://rag-corpus-entity-vector-distance-auditor.onrender.com/
@@ -16,7 +16,7 @@
 > to its competitors inside a retrieval-augmented generation (RAG) corpus —
 > and tells you exactly what to publish to change that perception.**
 
-**RAG-EVDA** crawls the exact web pages, forums, and articles that are currently
+**SOVRA** crawls the exact web pages, forums, and articles that are currently
 defining your industry niche, processes them through **100% local** NLP models,
 and computes your brand's **exact semantic distance** from core topics and
 competitors — with **zero OpenAI / Ahrefs / Semrush / BrightEdge API keys** and
@@ -51,7 +51,7 @@ competitors — with **zero OpenAI / Ahrefs / Semrush / BrightEdge API keys** an
 - **Docs + version safety** — `docs/EMBEDDINGS.md` (nomic default + latency
   table), `docs/SERVING.md` (FastAPI-only enterprise path), `docs/SCOPE_2026.md`
   (what was demoted and why), CI `version-check` (README == version.py ==
-  pyproject). Full suite: **59 passed, 9 skipped**.
+  pyproject). Full suite: **79 tests with `pytest --geo`**.
 
 ### What's new in v2.1.1 — Audit-always-completes release
 
@@ -107,7 +107,8 @@ competitors — with **zero OpenAI / Ahrefs / Semrush / BrightEdge API keys** an
   refresh list, Reddit actions, outreach, WordPress-ready Markdown).
 - **WebMCP-first agent surface** — `.well-known/webmcp.json` + `mcp.json` +
   `agent.json` (Chrome 149 `navigator.modelContext`); `llms.txt` kept lean
-  for coding agents only (zero ranking/AIO effect per Google 2026).
+  for coding agents only (zero direct ranking/AIO effect per Google 2026) and
+  **off by default** (`generate_llms_txt: false`) — optional.
 - **Wired attribution** — GSC Generative-AI impressions pull (service-account
   JSON; AI Mode queries via the regular Performance report), GA4 Data API
   LLM-referral split (chatgpt/perplexity/gemini/claude), Slack webhook
@@ -151,9 +152,10 @@ competitors — with **zero OpenAI / Ahrefs / Semrush / BrightEdge API keys** an
   informational/transactional/comparison/local/qa frames × personas ×
   geo-variants × `prompt_volume` repeats (forward-tracks real prompts, not
   just reverse-engineered synthetic queries).
-- **llms.txt + MCP** — every run emits `llms.txt`, `llms-full.txt`,
-  `agent.json`, `.well-known/mcp.json` (get_pricing/check_stock,
-  Lighthouse-13.3-ready) from real report data.
+- **llms.txt + MCP** — opt-in (`generate_llms_txt: true`); by default no
+  `llms.txt`, `llms-full.txt`, `agent.json` or `.well-known/mcp.json` are
+  emitted. These are P2 coding-agent hygiene with zero direct ranking effect,
+  never a required SEO step.
 - **RAGAS-style eval gates** — `ragevda/eval/gates.py` (faithfulness ≥0.75,
   answer relevancy ≥0.80, context precision/recall ≥0.70); `pytest --geo`
   fails the build on gate failure.
@@ -172,7 +174,8 @@ competitors — with **zero OpenAI / Ahrefs / Semrush / BrightEdge API keys** an
   jobs/security). Drift adds ETS-lite forecast + Slack webhook alerts.
 - **Consolidated outputs** — `reporting/report_writer.py` 5-output contract
   (`report.json`, `dashboard.html`, DuckDBs, `rag_content_brief.md`,
-  llms.txt patch); legacy CSVs archived under `_legacy/`.
+  opt-in llms.txt patch); legacy CSVs are written into the same output folder
+  as `report.json` and `dashboard.html`, not to a separate archive.
 - **Build** — hatchling + `uv` (`uv sync`, `uv.lock`), `requirements.txt`
   kept as a thin pip-compat shim; 48 tests incl. `--geo` gates.
 - **Stats fix** — `_two_tailed_p` corrected (was multiplying by √2π instead
@@ -224,7 +227,7 @@ flowchart LR
 
 ### Why not a black-box visibility SaaS?
 
-| | RAG-EVDA | Profound / Peec / Otterly-style SaaS | Semrush / Ahrefs |
+| | SOVRA | Profound / Peec / Otterly-style SaaS | Semrush / Ahrefs |
 |---|---|---|---|
 | Cost | $0 local | ~$99–999/mo | ~$139–499/mo |
 | Data leaves machine | Never | Yes (black-box score) | Yes |
@@ -317,7 +320,7 @@ Instead it:
 space, the AI model ignores you — no matter how many backlinks you have.**
 Your brand simply never gets *retrieved*.
 
-RAG-EVDA turns "AI SEO guessing" into **raw, actionable mathematics**. It tells
+SOVRA turns "AI SEO guessing" into **raw, actionable mathematics**. It tells
 you, with numbers, exactly how far your brand entity is from each of your target
 topics and each competitor, where you are **invisible** in the retrieval corpus,
 and precisely what to publish (topic, co-mentions, token density, target
@@ -327,7 +330,7 @@ publication) to close the gap.
 
 ## What problem it solves
 
-| Traditional SEO tool | Gap that AI search exposes | What RAG-EVDA does instead |
+| Traditional SEO tool | Gap that AI search exposes | What SOVRA does instead |
 |----------------------|----------------------------|----------------------------|
 | Backlink / rank tracking | AI engines don't rank a URL — they retrieve a *chunk* | Measures **semantic vector proximity** (0–1) to topics & competitors |
 | Keyword difficulty | Keywords are proxies for *concepts* | Embeds the **concept**, not the keyword string |
@@ -400,7 +403,7 @@ publication) to close the gap.
 | 22 | Core UGC corpus | Reddit + YouTube transcripts in every audit (TikTok opt-in plugin only) |
 | 23 | Hybrid retrieval | BM25 + dense RRF fusion + cross-encoder rerank |
 | 24 | Prompt library + personas | Forward-tracked real prompts (frames × personas × geo × volume) |
-| 25 | llms.txt + MCP | Agent-discoverability files from real report data |
+| 25 | llms.txt + MCP | Optional agent-discoverability files (default-off; P2 hygiene, no direct ranking effect) |
 | 26 | RAGAS-style eval gates | Faithfulness / relevancy / precision / recall with build-failing thresholds |
 | 27 | Ghost citations + Information Gain | Unnamed brand citations + originality scoring |
 | 28 | GSC + GA4 attribution | Gen-AI impressions + AI-referral channel split |
@@ -443,14 +446,14 @@ python -c "from sentence_transformers import SentenceTransformer; SentenceTransf
 python -c "from transformers import AutoTokenizer, AutoModelForSequenceClassification; AutoTokenizer.from_pretrained('tabularisai/multilingual-sentiment-analysis'); AutoModelForSequenceClassification.from_pretrained('tabularisai/multilingual-sentiment-analysis')"
 
 # 5. verify
-python -m ragevda.cli --version   # → ragevda 2.1.1
+sovra --version                  # → sovra 3.0.0
 
 # 6. run the quality gates (unit + enterprise GEO gates)
-python -m pytest tests/ --geo -q  # → 59 passed, 9 skipped
+python -m pytest tests/ --geo -q  # → 79 tests collected
 ```
 
 > **Resilience guarantee.** If you request an embedding or NER model that is not
-> cached/installed locally, RAG-EVDA automatically falls back to the best
+> cached/installed locally, SOVRA automatically falls back to the best
 > **real, locally-available** model (e.g. `Qwen3` → cached `nomic`; requested
 > `en_core_web_trf` → installed `xx_ent_wiki_sm` / `en_core_web_sm`) instead of
 > crashing. The TF-IDF/hashing fallback is **explicit opt-in only**
@@ -466,23 +469,23 @@ python -m pytest tests/ --geo -q  # → 59 passed, 9 skipped
 
 ```bash
 # generate a starter config (interactive prompts for real inputs)
-python -m ragevda.cli init -o config.yaml
+sovra init -o config.yaml
 
 # run a full audit from a config file
-python -m ragevda.cli run -c config.yaml
+sovra run -c config.yaml
 
 # quick run without a config file (use YOUR real brand details)
-python -m ragevda.cli quick \
-    --brand "YourBrand" \
-    --topics "your industry topic" "another topic" \
-    --competitors CompetitorA CompetitorB \
+sovra quick \
+    --brand "Northwind Analytics" \
+    --topics "semantic relevance" "AI search visibility" \
+    --competitors "Acme Insights" "Vertex Metrics" \
     --depth 30
 
 # interactive five-input wizard
-python -m ragevda.cli interactive
+sovra interactive
 
 # show run-history / drift trends for a brand
-python -m ragevda.cli history --brand "YourBrand" --jobs-dir web_output/jobs
+sovra history --brand "Northwind Analytics" --jobs-dir web_output/jobs
 ```
 
 ### Web UI
@@ -536,7 +539,7 @@ guard (no private/loopback hosts, validated redirect chain, optional
 
 ```bash
 uvicorn ragevda.api:app --host 127.0.0.1 --port 9000
-# GET  /health               → {"ok": true, "version": "2.2.0"}
+# GET  /health               → {"ok": true, "version": "3.0.0"}
 # POST /jobs                 → {"job_id": ...}  (X-API-Key header)
 # GET  /jobs/{id}            → status/progress/logs
 # GET  /jobs/{id}/report     → full report.json
@@ -588,9 +591,9 @@ from ragevda.config import RunConfig
 from ragevda.orchestrator import run
 
 cfg = RunConfig(
-    target_brand="YourBrand",
-    industry_topics=["your main industry topic", "secondary topic"],
-    competitor_entities=["CompetitorA", "CompetitorB"],
+    target_brand="Northwind Analytics",
+    industry_topics=["semantic relevance", "AI search visibility"],
+    competitor_entities=["Acme Insights", "Vertex Metrics"],
     crawl_depth=50,
     harvester="multi",               # multi | searxng | duckduckgo (fallback-only) | file
     answer_harvester="off",          # brave | tavily | exa | multi (needs API keys)
@@ -599,7 +602,7 @@ cfg = RunConfig(
 )
 report = run(cfg)
 # report["proximity"], report["invisibility"], report["advanced"], ...
-# report["advanced"]["eval"] → RAGAS-style gates; llms.txt/MCP written to output_dir
+# report["advanced"]["eval"] → RAGAS-style gates; llms.txt/MCP only when explicitly enabled
 ```
 
 ---
@@ -876,8 +879,8 @@ Every audit writes a self-contained folder (e.g. `ragevda_output/` or
 | `schema_jsonld_patch.json` | JSON | Structured-data patch for the RAG surface. |
 | `action_plan.json` + `action_plan.md` | JSON/Markdown | Closed-loop execution: new-content stubs, refreshes, Reddit actions, outreach. |
 | `wp_drafts/` | Markdown | WordPress-ready drafts per losing topic (front-matter + outline). |
-| `llms.txt` / `llms-full.txt` | Text | Lean agent files for coding assistants (no ranking effect). |
-| `agent.json` / `mcp.json` / `.well-known/mcp.json` / `.well-known/webmcp.json` | JSON | WebMCP-first agentic surface (Chrome 149 `navigator.modelContext`). |
+| `llms.txt` / `llms-full.txt` | Text | Opt-in only (`generate_llms_txt: false` by default); lean agent files for coding assistants, zero direct ranking effect. |
+| `agent.json` / `mcp.json` / `.well-known/mcp.json` / `.well-known/webmcp.json` | JSON | Opt-in WebMCP agentic surface (Chrome 149 `navigator.modelContext`); optional. |
 | `proximity_scores.csv` | CSV | Topic × entity proximity, relevance counts, confidence, top sources. |
 | `entity_citation_summary.csv` | CSV | Linked / unlinked / omitted citation counts per entity. |
 | `off_page_targets.csv` | CSV | High-relevance URLs not yet mentioning the brand (pitch list). |
@@ -905,7 +908,7 @@ Every audit writes a self-contained folder (e.g. `ragevda_output/` or
 ```jsonc
 {
   "meta": {
-    "tool": "RAG-EVDA", "version": "2.1.1", "generated_at": "...Z",
+    "tool": "SOVRA", "version": "3.0.0", "generated_at": "...Z",
     "config": { /* every RunConfig field */ },
     "embedding_kind": "sentence-transformers",
     "embedding_model": "BAAI/bge-small-en-v1.5",
@@ -959,7 +962,7 @@ Every audit writes a self-contained folder (e.g. `ragevda_output/` or
 
 ## Real worked example — a live The Guardian audit
 
-Below is **genuine output** from a real RAG-EVDA run (`web_output/jobs/20260830-094637-26b22b`),
+Below is **genuine output** from a real SOVRA run (`web_output/jobs/20260830-094637-26b22b`),
 harvested from the live open web. Numbers are real: real documents, real
 embeddings, real NER counts, real source URLs.
 
@@ -979,7 +982,7 @@ sentiment · most-relevant topic threshold **0.7051**.
 
 *The Guardian* is out-proximitized by The New York Times (0.6012 vs 0.6487) on
 this topic despite the highest raw support-mention count (159) — exactly the
-"high volume, sub-optimal vector placement" signal RAG-EVDA is built to surface.
+"high volume, sub-optimal vector placement" signal SOVRA is built to surface.
 
 ### Real source evidence (live URLs the auditor actually scored)
 
@@ -1002,7 +1005,7 @@ this topic despite the highest raw support-mention count (159) — exactly the
 
 >  **This is real data, not a demo.** The URLs are live pages, the hashes and
 > latencies came from real HTTP responses, the entities were counted by real
-> spaCy NER, and the sentiment by a real transformer. RAG-EVDA's verification
+> spaCy NER, and the sentiment by a real transformer. SOVRA's verification
 > layer reports the run's confidence honestly (here `verified: false` / 72 due
 > to partial support-fraction — the tool always shows its true confidence rather
 > than dressing it up).
@@ -1020,7 +1023,7 @@ this topic despite the highest raw support-mention count (159) — exactly the
 
 ### Full-page dashboard (scroll view, 760px WebP)
 
-![RAG-EVDA full dashboard — The Guardian audit](assets/dashboard_full.webp)
+![SOVRA full dashboard — The Guardian audit](assets/dashboard_full.webp)
 
 ### Brand health issues
 
@@ -1122,19 +1125,19 @@ leaves your machine.
 ## Configuration reference — full YAML
 
 ```yaml
-# ================= RAG-EVDA inputs =================
+# ================= SOVRA inputs =================
 # 1) TARGET BRAND (use your real brand/company name)
-target_brand: "YourBrand"
+target_brand: "Northwind Analytics"
 
 # 2) TARGET INDUSTRY TOPICS / CONCEPTS (no limit, use real topics)
 industry_topics:
-  - "your main industry topic"
-  - "secondary topic"
+  - "semantic relevance"
+  - "AI search visibility"
 
 # 3) COMPETITOR ENTITIES (no limit, use real competitor names)
 competitor_entities:
-  - "CompetitorA"
-  - "CompetitorB"
+  - "Acme Insights"
+  - "Vertex Metrics"
 
 # 4) CRAWL DEPTH (1-200)
 crawl_depth: 50
@@ -1225,7 +1228,7 @@ self-contained, so it can be embedded or served by any static host.
 
 ## About
 
-**RAG-EVDA — RAG Corpus Entity & Vector Distance Auditor (v2.1.1)** is a zero-cost,
+**SOVRA — Know your share of voice before the answer is written. (v3.0.0)** is a zero-cost,
 fully-local intelligence engine for AI-search visibility. It decodes how modern
 generative search engines (Gemini, SearchGPT, Google AI Overviews, Perplexity,
 Bing Copilot) semantically perceive your brand relative to competitors inside a
@@ -1251,7 +1254,7 @@ full PDF, outputs hub).
   E-E-A-T gate, entity-gain, reddit topics, media checks, multilingual,
   white-label/MCP, prompt volumes + daily snapshots + drift alerts) plus
   `docs/` (`EMBEDDINGS.md`, `SERVING.md`, `SCOPE_2026.md`) and CI
-  `version-check`. Suite: 59 passed, 9 skipped.
+  `version-check`. Suite: 79 tests with `pytest --geo`.
 - Full details in [`CHANGELOG.md`](CHANGELOG.md).
 
 ### v2.1.1 — Audit-always-completes release

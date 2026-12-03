@@ -24,17 +24,16 @@ from __future__ import annotations
 import json
 import logging
 import os
-import queue
 import re
 import threading
 import uuid
 from datetime import datetime, timezone
-from typing import Dict, List
+from typing import Dict
 
 from flask import Flask, Response, request, send_from_directory, redirect
 
 from .tracking import (load_runs, brands, runs_for_brand, diff_runs,
-                        trend_chart, per_topic_trend_chart)
+                        trend_chart)
 from .scheduler import Scheduler, Schedule
 
 
@@ -439,7 +438,7 @@ body{font-family:var(--m3-font,Google Sans,Roboto Flex,system-ui,-apple-system,'
           <label class="m3-fieldlabel">Harvester</label>
           <select name="harvester" class="m3-input">
             <option value="multi">Multi fan-out (SearXNG + Brave/Tavily/Exa + UGC — recommended)</option>
-            <option value="duckduckgo" selected>DuckDuckGo (live, free — fallback only)</option>
+            <option value="multi" selected>multi (SearXNG + paid APIs + UGC, recommended)</option>
             <option value="searxng">SearXNG (self-hosted)</option>
             <option value="answers">Answers only (needs paid keys)</option>
             <option value="file">Local corpus folder</option>
@@ -936,9 +935,12 @@ def _start_run(profile: dict) -> str:
         intent, pattern = intent.strip(), pattern.strip()
         if intent and pattern:
             query_templates[intent] = pattern
-    engine_list = [e.strip() for e in (profile.get("engine_matrix") or
-                                       "Google AI Overviews, Google AI Mode, ChatGPT, Gemini, Claude, Perplexity, Bing Copilot, Grok, Meta AI, DeepSeek").split(",")
-                   if e.strip()]
+    _em_default = "Google AI Overviews, Google AI Mode, ChatGPT, Gemini, Claude, Perplexity, Bing Copilot, Grok, Meta AI, DeepSeek"
+    _em = profile.get("engine_matrix")
+    if isinstance(_em, list):
+        engine_list = [str(e).strip() for e in _em if str(e).strip()]
+    else:
+        engine_list = [e.strip() for e in (_em or _em_default).split(",") if e.strip()]
 
     cfg = RunConfig(
         target_brand=brand,
@@ -946,12 +948,12 @@ def _start_run(profile: dict) -> str:
         competitor_entities=comps,
         crawl_depth=depth,
         locality=profile.get("locality") or None,
-        harvester=profile.get("harvester") or "duckduckgo",
+        harvester=profile.get("harvester") or "multi",
         prefer_searxng=bool(profile.get("prefer_searxng")),
         searxng_base_url=profile.get("searxng_base_url") or None,
         corpus_dir=profile.get("corpus_dir") or None,
         corpus_files=corpus_files,
-        embedding_model=profile.get("embedding_model") or "sentence-transformers/all-MiniLM-L6-v2",
+        embedding_model=profile.get("embedding_model") or "nomic-ai/nomic-embed-text-v1.5",
         spacy_model=profile.get("spacy_model") or "en_core_web_sm",
         auto_threshold=bool(profile.get("auto_threshold", True)),
         high_relevance_threshold=hrt,
@@ -976,6 +978,8 @@ def _start_run(profile: dict) -> str:
         dedupe_near=bool(profile.get("dedupe_near", True)),
         require_real_models=bool(profile.get("require_real_models", True)),
         drift_history_keep=_int(profile.get("drift_history_keep"), 60),
+        answer_harvester=profile.get("answer_harvester") or "multi",
+        answer_repeats=_int(profile.get("answer_repeats"), 5),
         output_dir=os.path.join(WEB_OUTPUT, "jobs", "temp"),
     )
     job_id = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:6]
@@ -1281,7 +1285,7 @@ def create_app() -> Flask:
                                     form.get("competitor_entities", "").replace("\n", ",").split(",") if c.strip()],
             "crawl_depth": _parse_int(form.get("crawl_depth"), 50),
             "locality": form.get("locality") or "",
-            "harvester": form.get("harvester") or "duckduckgo",
+            "harvester": form.get("harvester") or "multi",
             "prefer_searxng": _parse_bool(form.get("prefer_searxng"), False),
             "searxng_base_url": form.get("searxng_base_url") or "",
             "corpus_dir": form.get("corpus_dir") or "",
@@ -1533,7 +1537,7 @@ def create_app() -> Flask:
                 interval_minutes=interval,
                 depth=int(form.get("crawl_depth") or 50),
                 locality=form.get("locality") or None,
-                harvester=form.get("harvester") or "duckduckgo",
+                harvester=form.get("harvester") or "multi",
                 prefer_searxng=_parse_bool(form.get("prefer_searxng"), False),
                 searxng_base_url=form.get("searxng_base_url") or None,
                 search_intent=form.get("search_intent") or "informational",

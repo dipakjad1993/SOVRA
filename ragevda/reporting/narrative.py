@@ -158,7 +158,7 @@ def features_html(data: Dict[str, Any], job_id: str = "") -> str:
     comps = cfg.get("competitor_entities", []) or []
 
     # ---- Feature A -------------------------------------------------------
-    a_desc = f"""
+    a_desc = """
     <p>The auditor begins with a <b>zero-cost, headless harvest</b> of the open
     web. It drives DuckDuckGo (and optionally a self-hosted <b>SearXNG</b>
     instance or a Playwright headless browser) to pull the top-ranking pages,
@@ -225,7 +225,7 @@ def features_html(data: Dict[str, Any], job_id: str = "") -> str:
     ])
 
     # ---- Feature D -------------------------------------------------------
-    d_desc = f"""
+    d_desc = """
     <p>The <b>Unlinked Authority &amp; Citation Gap Finder</b> audits every
     retrieved article to classify the brand and each competitor as
     <b>linked</b>, <b>mentioned without a link</b> (an unlinked brand mention) or

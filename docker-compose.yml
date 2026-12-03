@@ -2,37 +2,49 @@ services:
   web:
     build: .
     ports:
-      - "9000:9000"
+      - "127.0.0.1:9000:9000"
     volumes:
       - ./web_output:/app/web_output
     environment:
-      # Runtime is offline ONLY because the image pre-caches models at build
-      # time (see Dockerfile). For a first build without cache, run once with
-      # HF_HUB_OFFLINE=0 + HF_TOKEN set, then switch back to 1.
       HF_HUB_OFFLINE: "1"
-      HF_TOKEN: "${HF_TOKEN:-}"
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 2G
+        reservations:
+          memory: 512M
     restart: unless-stopped
 
   # Full stack: self-hosted search (higher-volume live harvesting).
   # Run: docker compose --profile full up
   searxng:
-    image: searxng/searxng:latest
+    image: searxng/searxng:2025.4.1
     profiles: [full]
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     volumes:
       - ./deploy/searxng:/etc/searxng:ro
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
     restart: unless-stopped
 
   # Full stack: local LLM rationales (gap analysis, never invents data).
+  # Reachable inside the compose network at http://ollama:11434 only.
   # Run: docker compose --profile full up
   ollama:
-    image: ollama/ollama:latest
+    image: ollama/ollama:0.5.7
     profiles: [full]
-    ports:
-      - "11434:11434"
     volumes:
       - ollama_data:/root/.ollama
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 4G
     restart: unless-stopped
 
 volumes:

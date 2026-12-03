@@ -14,8 +14,7 @@ reported as ``tfidf-fallback`` in ``kind()`` and the run's ``data_integrity``.
 
 from __future__ import annotations
 
-import logging
-from typing import Iterable, List, Optional
+from typing import Iterable
 
 import numpy as np
 

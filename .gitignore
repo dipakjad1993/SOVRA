@@ -13,7 +13,7 @@ env/
 build/
 dist/
 
-# RAG-EVDA runtime data (generated per-run, not source)
+# SOVRA runtime data (generated per-run, not source)
 ragevda_output/
 ragevda_output_offline_demo/
 web_output/

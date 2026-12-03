@@ -10,6 +10,7 @@ When no paid key is configured the harvester returns [] and logs exactly that
 """
 from __future__ import annotations
 
+import hashlib
 import re
 from typing import Dict, List
 
@@ -35,12 +36,12 @@ def harvest_answers(prompts: List[Dict], config) -> List[Document]:
     budget = min(len(prompts), 30)
     for p in prompts[:budget]:
         q = p.get("prompt", "")
-        for r in range(min(repeats, 5)):
+        for r in range(min(repeats, 10)):
             ans, cites = _ask_once(q, config, which)
             if not ans and not cites:
                 continue
             docs.append(new_document(
-                url=f"answer://{p.get('frame', 'qa')}/{abs(hash(q)) % 10**8}/{r}",
+                url=f"answer://{p.get('frame', 'qa')}/{hashlib.sha1(q.encode('utf-8', 'ignore')).hexdigest()[:16]}/{r}",
                 title=f"Answer [{p.get('frame', 'qa')}/{p.get('persona', 'default')}] {q[:80]}",
                 source_type="answer", query=q,
                 text=ans or f"Cited sources for: {q}",

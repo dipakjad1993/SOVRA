@@ -3,7 +3,7 @@
 LLM answers vary run to run (temperature + retrieval noise). A vendor score
 from one sample is marketing, not measurement.
 
-RAG-EVDA reports volatility honestly:
+SOVRA reports volatility honestly:
 
 * `answer_repeats: 5-10` (with `answer_harvester: multi` + Brave/Tavily/Exa
   keys) samples each prompt Nx -> per-prompt **mean ± stdev**.

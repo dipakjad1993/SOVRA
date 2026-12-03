@@ -35,11 +35,10 @@ loudly instead of silently degrading to weaker predictions.
 
 from __future__ import annotations
 
-import logging
 import re
 import threading
 from collections import defaultdict
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Tuple
 
 from ..utils import get_logger
 
@@ -235,13 +234,13 @@ def _classify_batch(pipeline, texts: List[str]) -> List[Tuple[str, float]]:
     for r in results:
         # proportions of positive vs negative among multiple labels, if given
         if isinstance(r, dict):
-            out.append((r.get("label", "neutral"),
+            out.append((str(r.get("label", "neutral") or "neutral").lower(),
                         float(r.get("score", 0.5))))
         elif isinstance(r, list):
-            scores = {x.get("label", "neutral"): float(x.get("score", 0.0))
+            scores = {str(x.get("label", "neutral") or "neutral").lower(): float(x.get("score", 0.0))
                       for x in r if isinstance(x, dict)}
-            pos = scores.get("positive", 0.0)
-            neg = scores.get("negative", 0.0)
+            pos = scores.get("positive", 0.0) + scores.get("very positive", 0.0)
+            neg = scores.get("negative", 0.0) + scores.get("very negative", 0.0)
             neu = scores.get("neutral", 0.0)
             if (pos + neg + neu) <= 0:
                 out.append(("neutral", 0.5))
@@ -281,7 +280,7 @@ def analyze_sentiment(docs, config, windows_by_doc=None) -> Dict:
                 "but failed to load. Install/cache it with: "
                 "huggingface-cli download cardiffnlp/twitter-roberta-base-"
                 "sentiment-latest")
-        method = "transformer-roberta-sentiment-latest"
+        method = "transformer-sentiment"
         model_name = TRANSFORMER_MODEL
     else:
         pipeline = _get_transformer_pipeline()
@@ -291,7 +290,7 @@ def analyze_sentiment(docs, config, windows_by_doc=None) -> Dict:
                 "(LOWER CONFIDENCE) because require_real_models=False")
             method = "lexicon-fallback"
         else:
-            method = "transformer-roberta-sentiment-latest"
+            method = "transformer-sentiment"
             model_name = TRANSFORMER_MODEL
 
     # Collect (entity, window_text) pairs so we can score many in one batch.
@@ -338,12 +337,13 @@ def analyze_sentiment(docs, config, windows_by_doc=None) -> Dict:
         for t in targets:
             label, val = scores[index[t["text"]]]
             pol = 0.0
-            if label.startswith("net:"):
+            lab = str(label or "").lower().replace("_", " ").replace("-", " ")
+            if lab.startswith("net:"):
                 pol = val
-            elif label == "positive":
-                pol = 0.75
-            elif label == "negative":
-                pol = -0.75
+            elif lab in ("positive", "very positive", "pos"):
+                pol = min(1.0, max(0.0, val))
+            elif lab in ("negative", "very negative", "neg"):
+                pol = -min(1.0, max(0.0, val))
             else:
                 pol = 0.0
             t["polarity"] = round(pol, 3)

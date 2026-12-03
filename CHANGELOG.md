@@ -1,6 +1,22 @@
 # Changelog
 
-All notable changes to RAG-EVDA. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
+All notable changes to SOVRA. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
+
+## [3.0.0] — 2026-12-03 — SOVRA rebrand
+
+### Added
+- SOVRA brand and tagline: "Know your share of voice before the answer is written." Version is 3.0.0 across `pyproject.toml`, `ragevda/version.py`, README and docs.
+- `sovra` alias package re-exporting the public API (`Embedder`, `NER`, `CoOccurrenceGraph`, `build_context`, `analyze_proximity`, `analyze_citation_gap`, `analyze_invisibility`, `generate_recommendations`, `run_advanced`, `RunConfig`, `CorpusStore`, `__version__`, `main`).
+- Second console script `sovra` alongside legacy `ragevda`; both point to the same CLI entry point. Wheel includes both packages.
+- `geo` extra for RAGAS-style quality gates; pinned dev tools; upper bounds on heavy dependencies.
+- Config surface for opt-in `auth`, `tenancy`, `rate_limit`, `observed_answers`, `crawler_logs`, `entity_kg`, `mmm` and `share_of_source`; demo values replace placeholders.
+- Container hardening: `/health` healthcheck via `python urllib`, consistent `HF_HUB_OFFLINE=1`, non-root user, no `build-essential` in the serving image, documented single gunicorn worker, loopback-only compose binding, resource limits and pinned SearXNG/Ollama tags.
+- Makefile targets `test`, `test-geo`, `typecheck` and `verify` (pytest --geo + ruff + version check); no `|| true` swallowing failures.
+
+### Changed
+- README rewritten around showing up / standing out / losing ground; llms.txt and MCP are stated as P2 hygiene, default-off, with zero direct ranking effect.
+- `tools/publish_sample.py` now redacts URLs in the dashboard HTML and fails loudly when the sample is missing.
+- Suite: 79 tests with `pytest --geo`.
 
 ## [2.3.0] — 2026-09-21 — Razorfish-review release (competitive + packaging)
 
@@ -30,7 +46,7 @@ All notable changes to RAG-EVDA. Format follows [Keep a Changelog](https://keepa
 
 ### Changed
 - README slimmed 1324 → 81 lines: 30-sec demo, Guardian proof table,
-  SaaS head-to-head, 5-file bundle contract (legacy CSVs under `_legacy/`),
+  SaaS head-to-head, 5-file bundle contract (CSVs alongside `report.json`),
   llms.txt de-hyped to P2 hygiene per Google May-2026.
 - Suite: 70 passed, 9 skipped (was 59 passed).
 

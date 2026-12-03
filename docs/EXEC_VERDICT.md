@@ -1,5 +1,8 @@
 # TL;DR Executive Verdict — the LinkedIn screenshot card
 
+SOVRA 3.0.0. Verified with `python -m pytest tests/ --geo -q` — 79 tests with
+GEO gates.
+
 One card, five numbers, one sentence. Computed in
 `ragevda/reporting/verdict.py` from REAL report evidence only:
 

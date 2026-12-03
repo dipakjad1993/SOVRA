@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import concurrent.futures as cf
 import hashlib
-import logging
 import time
 from typing import Dict, List, Optional
 

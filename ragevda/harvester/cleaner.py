@@ -8,7 +8,6 @@ discarded so that embeddings and NER reflect genuine article content.
 
 from __future__ import annotations
 
-import logging
 from typing import Optional
 
 from .base import Document, new_document

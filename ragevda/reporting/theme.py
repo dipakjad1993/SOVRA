@@ -28,7 +28,7 @@ from __future__ import annotations
 
 import base64
 import os
-from typing import Dict, Optional
+from typing import Dict
 
 # Project root = parent of the ragevda package.
 _PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))

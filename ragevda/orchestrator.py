@@ -14,13 +14,12 @@ from __future__ import annotations
 
 import datetime
 import hashlib
-import logging
 from dataclasses import replace as dc_replace
 from typing import Dict, List, Optional
 
 import numpy as np
 
-from .config import RunConfig
+from .config import RunConfig, redacted_dict
 from .harvester.duckduckgo import DuckDuckGoHarvester
 from .harvester.file_reader import FileHarvester
 from .harvester.searxng import SearXNGHarvester
@@ -248,7 +247,7 @@ def run(config: RunConfig, docs: Optional[List] = None) -> Dict:
         config.apply_env_overrides()
     except Exception:  # noqa: BLE001
         pass
-    logger.info("RAG-EVDA v%s starting audit for brand '%s'",
+    logger.info("SOVRA v%s starting audit for brand '%s'",
                 __version__, config.target_brand)
     import uuid
     job_id = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:6]
@@ -528,10 +527,10 @@ def run(config: RunConfig, docs: Optional[List] = None) -> Dict:
 
     report = {
         "meta": {
-            "tool": "RAG-EVDA",
+            "tool": "SOVRA",
             "version": __version__,
             "generated_at": datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z"),
-            "config": config.to_dict(),
+            "config": redacted_dict(config),
             "embedding_kind": ctx.embedding_kind,
             "embedding_model": ctx.embedding_model,
             "ner_kind": ctx.ner_kind,
@@ -594,12 +593,13 @@ def run(config: RunConfig, docs: Optional[List] = None) -> Dict:
     except Exception as exc:  # noqa: BLE001
         logger.warning("looker bundle skipped: %s", exc)
     # Eval gates (RAGAS-style): fail-loud scores inside report["advanced"]["eval"].
-    try:
-        from .eval.gates import run_eval_gates
-        report["advanced"]["eval"] = run_eval_gates(report, config)
-        write_json(json_path, report)  # re-persist with eval attached
-    except Exception as exc:  # noqa: BLE001
-        logger.warning("eval gates skipped: %s", exc)
+    if getattr(config, "eval_enabled", True):
+        try:
+            from .eval.gates import run_eval_gates
+            report["advanced"]["eval"] = run_eval_gates(report, config)
+            write_json(json_path, report)  # re-persist with eval attached
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("eval gates skipped: %s", exc)
 
     logger.info("audit complete. Outputs in %s", out_dir)
     return report

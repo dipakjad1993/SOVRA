@@ -1,3 +1,4 @@
+# SOVRA LITE — model-free /health, CPU-only, 512 MB free-tier target.
 FROM python:3.11-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -22,6 +23,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends libxml2 libxslt
 
 COPY requirements.render.txt pyproject.toml README.md ./
 COPY ragevda/ ./ragevda/
+COPY sovra/ ./sovra/
 # NOTE: `-e .` is installed with --no-deps on purpose: pyproject.toml pulls
 # the FULL stack (CUDA torch ~2.5GB, transformers, pandas, reportlab,
 # fastapi) which defeats LITE. requirements.render.txt lists only the light
@@ -38,8 +40,10 @@ RUN pip install --upgrade pip \
 
 COPY config.example.yaml ./
 
-RUN useradd -m -u 10001 ragevda && mkdir -p /app/web_output && chown -R ragevda:ragevda /app
-USER ragevda
+RUN useradd -m -u 10001 sovra && mkdir -p /app/web_output && chown -R sovra:sovra /app
+USER sovra
 
 EXPOSE 9000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 CMD python -c "import os,urllib.request;urllib.request.urlopen('http://127.0.0.1:'+os.environ.get('PORT','9000')+'/health',timeout=3)"
+# One gunicorn worker: audits, scheduler and the job cache live in-process.
 CMD ["sh","-c","P=${PORT:-9000}; exec gunicorn 'ragevda.webapp:create_app()' --bind 0.0.0.0:$P --workers 1 --threads 2 --timeout 120 --max-requests 50 --max-requests-jitter 10 --preload --access-logfile -"]

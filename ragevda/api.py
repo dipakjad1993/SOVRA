@@ -36,7 +36,7 @@ class JobRequest(BaseModel):
     competitor_entities: list[str] = Field(min_length=1)
     crawl_depth: int = 20
     harvester: str = "multi"
-    answer_harvester: str = "off"
+    answer_harvester: str = "multi"
     model_config = {"extra": "allow"}
 
 
@@ -55,7 +55,7 @@ def create_app():
     from fastapi import FastAPI, Header
     from . import jobs_store
 
-    app = FastAPI(title="RAG-EVDA", version=_ver)
+    app = FastAPI(title="SOVRA", version=_ver)
     WEB_OUTPUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                               "web_output")
     jobs_store.init(WEB_OUTPUT)
@@ -123,6 +123,7 @@ def _run_job(job_id: str, profile: Dict[str, Any], job_dir: str, web_output: str
                     setattr(cfg, k, profile[k])
                 except Exception:  # noqa: BLE001
                     pass
+        cfg.validate()
         _run(cfg)
         jobs_store.update(job_id, status="done", stage="Complete", progress=100)
     except Exception as exc:  # noqa: BLE001

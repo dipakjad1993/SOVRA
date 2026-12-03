@@ -4,7 +4,7 @@ Free-tier Render sleeps (~60s cold start). This page is the instant proof:
 
 * **Live demo (full UI):**
   https://rag-corpus-entity-vector-distance-auditor.onrender.com/
-* **Static redacted sample (this repo, always awake):**
+* **Static redacted sample (this repo; open locally, no server):**
   `docs/sample_dashboard/` — generated from the offline demo
   (`python -m ragevda.cli run -c examples/offline_demo/config.yaml`),
   then copied here redacted. Open `dashboard.html` locally; no server needed.

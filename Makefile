@@ -1,22 +1,33 @@
-.PHONY: test lint audit demo web docker-build clean
+.PHONY: test test-geo lint typecheck verify version-check audit demo web docker-build clean
 
 test:
 	python -m pytest tests/ -q
 
+test-geo:
+	python -m pytest tests/ --geo -q
+
 lint:
-	ruff check ragevda tests || true
+	ruff check ragevda sovra tests
+
+typecheck:
+	mypy ragevda sovra
+
+version-check:
+	python -c "import pathlib,re; root=pathlib.Path('.'); v=re.search(r'__version__ = \"([^\"]+)\"', (root/'ragevda/version.py').read_text()).group(1); p=re.search(r'^version = \"([^\"]+)\"', (root/'pyproject.toml').read_text(), re.M).group(1); r=re.search(r'version-([0-9.]+)-black', (root/'README.md').read_text()).group(1); assert v==p==r=='3.0.0', (v,p,r); print('SOVRA version', v)"
+
+verify: test-geo lint version-check
 
 audit:
-	pip-audit || true
+	pip-audit
 
 demo:
-	python -m ragevda.cli run -c examples/offline_demo/config.yaml
+	sovra run -c examples/offline_demo/config.yaml
 
 web:
-	python -m ragevda.cli web --port 9000
+	sovra web --port 9000
 
 docker-build:
-	docker build -t ragevda .
+	docker build -t sovra .
 
 clean:
-	python -c "import shutil,pathlib; [shutil.rmtree(p,ignore_errors=True) for p in ['web_output/jobs/temp','ragevda_output']]"
+	python -c "import shutil; [shutil.rmtree(p,ignore_errors=True) for p in ['web_output/jobs/temp','ragevda_output']]"

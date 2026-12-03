@@ -12,7 +12,6 @@ citation-gap and co-occurrence analyses.
 
 from __future__ import annotations
 
-import logging
 import re
 from collections import Counter
 from typing import Dict, List, Optional, Tuple

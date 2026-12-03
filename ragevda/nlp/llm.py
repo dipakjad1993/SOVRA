@@ -18,9 +18,7 @@ No paid API is ever called.
 
 from __future__ import annotations
 
-import logging
-import json
-from typing import Dict, List, Optional
+from typing import Dict, Optional
 
 from ..utils import get_logger
 

@@ -1,4 +1,4 @@
-# Evaluation — how RAG-EVDA's numbers are validated
+# Evaluation — how SOVRA's numbers are validated
 
 > Rule: every figure below is either (a) quoted verbatim from a real persisted
 > `report.json`, or (b) explicitly labelled as a **protocol** (how to reproduce).
@@ -26,7 +26,8 @@ Spot checks that must hold on any re-run of the same corpus in `file` mode:
 
 ## 2. Module-level protocols (no network, no models)
 
-`make test` runs the fast suite. Each test states its oracle:
+`make test` runs the fast suite; `make verify` runs `pytest --geo` (79 tests),
+`ruff` and the 3.0.0 version check. Each test states its oracle:
 
 | Test | Module | Oracle |
 | ---- | ------ | ------ |
@@ -40,11 +41,11 @@ Spot checks that must hold on any re-run of the same corpus in `file` mode:
 
 | Approach | Corpus cost | Model cost | Data leaves machine? |
 | -------- | ----------- | ---------- | --------------------- |
-| RAG-EVDA | $0 (DDG/SearXNG + Trafilatura) | $0 (local HF + spaCy) | No |
+| SOVRA | $0 (DDG/SearXNG + Trafilatura) | $0 (local HF + spaCy) | No |
 | Semrush / Ahrefs tier | ~$139–$499/mo subscription | included | Yes (queries to vendor) |
 | AI-visibility SaaS (Profound, Peec, Otterly…) | ~$99–$999/mo | included | Yes (black-box score) |
 
-RAG-EVDA's differentiator is not the price alone — it is **auditable retrieval
+SOVRA's differentiator is not the price alone — it is **auditable retrieval
 math** (proximity / invisibility / token-displacement) with full DuckDB
 provenance, reproducible offline, vs a vendor score you cannot inspect.
 

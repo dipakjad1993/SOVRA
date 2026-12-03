@@ -1,11 +1,12 @@
 # 2026 scope notes — what we demoted and why (Google May-2026 guide)
 
 - **llms.txt / agent.json / mcp.json**: P2 hygiene for coding agents ONLY.
-  Zero ranking/AIO effect per Google (Mueller: "like the keywords meta tag";
-  no engine documents consulting it for retrieval). `generate_llms_txt: false`
-  default. Kept lean for `navigator.modelContext` agent surface — never sold
-  as a ranking lever. Full `llms-full.txt`/MCP outputs still emitted per run
-  for agent tooling, under `report.json` provenance, not as SEO promises.
+  Zero direct ranking/AIO effect per Google (Mueller: "like the keywords meta
+  tag"; no engine documents consulting it for retrieval). `generate_llms_txt:
+  false` default — llms.txt and MCP are **off by default** and are optional
+  for AI visibility. When explicitly enabled, outputs stay lean for
+  the `navigator.modelContext` agent surface under `report.json` provenance;
+  they are never sold as a ranking lever.
 - **Chunking 512/64**: retriever simulator for modeling, NOT a ranking lever.
   Google: "no requirement to break into tiny pieces." We report passage +
   answer-first guidance instead of token-count magic.

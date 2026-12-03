@@ -9,9 +9,8 @@ degrades to an in-memory no-op so the rest of the pipeline still runs.
 
 from __future__ import annotations
 
-import logging
 import os
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Tuple
 
 import numpy as np
 

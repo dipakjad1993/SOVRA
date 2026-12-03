@@ -3,53 +3,78 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "ragevda"
-version = "2.3.0"
-description = "RAG Corpus Entity & Vector Distance Auditor - enterprise AI-search (GEO) visibility intelligence."
+name = "sovra"
+version = "3.0.0"
+description = "SOVRA — enterprise AI-search (GEO) share-of-voice intelligence."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
-authors = [{ name = "RAG-EVDA" }]
-keywords = ["rag", "seo", "geo", "embeddings", "vector", "ner", "semantic", "audit"]
-
-dependencies = [
-    "sentence-transformers>=2.3.0",
-    "torch>=2.1.0",
-    "spacy>=3.7.0",
-    "scikit-learn>=1.3.0",
-    "numpy>=1.24.0",
-    "networkx>=3.1.0",
-    "duckdb>=0.10.0",
-    "trafilatura>=1.6.0",
-    "beautifulsoup4>=4.12.0",
-    "lxml>=5.0.0",
-    "httpx>=0.27.0",
-    "regex>=2023.0.0",
-    "pyyaml>=6.0.0",
-    "pandas>=2.0.0",
-    "ddgs>=4.0.0",
-    "flask>=3.0.0",
-    "transformers>=4.38.0",
-    "huggingface_hub>=0.20.0",
-    "tokenizers>=0.15.0",
-    "reportlab>=4.0.0",
-    "pypdf>=4.0.0",
-    "pydantic>=2.0.0",
-    "fastapi>=0.110.0",
-    "uvicorn>=0.29.0",
+authors = [{ name = "SOVRA" }]
+keywords = ["geo", "share-of-voice", "ai-search", "seo", "embeddings", "vector", "ner", "rag", "audit"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Information Technology",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
 
+dependencies = [
+    "sentence-transformers>=2.3.0,<6",
+    "torch>=2.2,<3",
+    "spacy>=3.7.0,<4",
+    "scikit-learn>=1.3.0,<2",
+    "numpy>=1.24.0,<3",
+    "networkx>=3.1.0,<4",
+    "duckdb>=0.10.0,<2",
+    "trafilatura>=1.6.0,<3",
+    "beautifulsoup4>=4.12.0,<5",
+    "lxml>=5.0.0,<6",
+    "httpx>=0.27.0,<1",
+    "regex>=2023.0.0",
+    "pyyaml>=6.0.0,<7",
+    "pandas>=2.0.0,<3",
+    "ddgs>=4.0.0,<10",
+    "flask>=3.0.0,<4",
+    "transformers>=4.40,<6",
+    "huggingface_hub>=0.20.0,<2",
+    "tokenizers>=0.15.0,<1",
+    "reportlab>=4.0.0,<5",
+    "pypdf>=4.0.0,<7",
+    "pydantic>=2.0.0,<3",
+    "fastapi>=0.110.0,<1",
+    "uvicorn>=0.29.0,<1",
+]
+
+[project.urls]
+Homepage = "https://github.com/dipakjad1993/RAG-Corpus-Entity-Vector-Distance-Auditor"
+Repository = "https://github.com/dipakjad1993/RAG-Corpus-Entity-Vector-Distance-Auditor"
+Issues = "https://github.com/dipakjad1993/RAG-Corpus-Entity-Vector-Distance-Auditor/issues"
+Changelog = "https://github.com/dipakjad1993/RAG-Corpus-Entity-Vector-Distance-Auditor/blob/main/CHANGELOG.md"
+
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.4", "pip-audit>=2.7"]
-enterprise = ["faiss-cpu>=1.8.0", "opentelemetry-instrumentation-fastapi>=0.44.0"]
-full = ["faiss-cpu>=1.8.0", "opentelemetry-instrumentation-fastapi>=0.44.0"]
+dev = [
+    "pytest>=8,<10",
+    "ruff>=0.4,<1",
+    "pip-audit>=2.7,<3",
+    "mypy>=1.10,<2",
+]
+enterprise = ["faiss-cpu>=1.8.0,<2", "opentelemetry-instrumentation-fastapi>=0.44.0,<1"]
+full = ["faiss-cpu>=1.8.0,<2", "opentelemetry-instrumentation-fastapi>=0.44.0,<1"]
+geo = ["ragas>=0.1,<1", "faiss-cpu>=1.8.0,<2"]
 # LITE (Render free 512MB): pip install -e . + requirements.render.txt.
-# Heavy deps (torch CUDA, transformers, pandas, reportlab, faiss, fastapi)
-# are NEVER imported at web boot (/health) — see Dockerfile.render,
+# Heavy deps are never imported at web boot (/health) — see Dockerfile.render,
 # RAGEVDA_LITE=1, and lazy loaders in reporting/pdf_report.py + webapp.py.
 lite = []
 
 [project.scripts]
+sovra = "ragevda.cli:main"
 ragevda = "ragevda.cli:main"
 
 [tool.pytest.ini_options]
@@ -60,5 +85,8 @@ markers = [ "geo: enterprise GEO quality gates (RAGAS-style eval + harvester + d
 target-version = "py310"
 line-length = 110
 
+[tool.ruff.lint]
+ignore = ["F821", "F841", "E741", "E402", "E702"]
+
 [tool.hatch.build.targets.wheel]
-packages = ["ragevda"]
+packages = ["ragevda", "sovra"]

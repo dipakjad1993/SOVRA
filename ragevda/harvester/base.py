@@ -12,7 +12,7 @@ import datetime
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Protocol, runtime_checkable
 
-from ..utils import make_id, get_logger
+from ..utils import make_id
 
 
 @dataclass
@@ -53,21 +53,28 @@ def domain_of(url: str) -> str:
 _ROBOTS_CACHE: Dict[str, object] = {}
 
 
-def robots_allowed(url: str, user_agent: str = "*", timeout: float = 8.0) -> bool:
+def robots_allowed(url: str, user_agent: str = "*", timeout: float = 8.0,
+                   fail_closed: bool = False) -> bool:
     """Return True when fetching ``url`` is allowed by the site's robots.txt.
 
-    Fail-open: unparseable/missing robots.txt or any fetch error means allowed
-    (logged at debug). Results are cached per domain for the process lifetime.
-    Uses only the stdlib (``urllib.robotparser``) — no new dependencies.
+    Fail-open by default: unparseable/missing robots.txt or any fetch error
+    means allowed (logged at debug). When ``fail_closed`` is True (enterprise),
+    any error / missing robots.txt means NOT allowed. Results are cached per
+    domain for the process lifetime. Uses only the stdlib.
     """
+    import os as _os
     from urllib.parse import urlparse
     from urllib.robotparser import RobotFileParser
 
+    if fail_closed or _os.environ.get("RAGEVDA_ROBOTS_FAIL_CLOSED", "") == "1":
+        default = False
+    else:
+        default = True
     try:
         parts = urlparse(url)
         domain = (parts.netloc or "").lower()
         if not domain or parts.scheme not in ("http", "https"):
-            return True
+            return default
         if domain in _ROBOTS_CACHE:
             rp = _ROBOTS_CACHE[domain]
         else:
@@ -76,14 +83,14 @@ def robots_allowed(url: str, user_agent: str = "*", timeout: float = 8.0) -> boo
             try:
                 rp.read()
             except Exception:  # noqa: BLE001
-                return True
+                return default
             _ROBOTS_CACHE[domain] = rp
         try:
             return bool(rp.can_fetch(user_agent or "*", url))
         except Exception:  # noqa: BLE001
-            return True
+            return default
     except Exception:  # noqa: BLE001
-        return True
+        return default
 
 
 @runtime_checkable
