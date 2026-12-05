@@ -8,7 +8,7 @@
 # NOTE: NO torch (installed CPU-only in Dockerfile.render), NO transformers
 # direct, NO pandas, NO reportlab, NO faiss, NO fastapi/uvicorn on free.
 flask>=3.0.0,<4
-gunicorn>=22,<24
+gunicorn>=27.0.1,<28
 sentence-transformers>=2.3.0,<6
 spacy>=3.7.0,<4
 numpy>=1.24.0,<3
