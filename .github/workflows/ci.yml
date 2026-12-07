@@ -56,6 +56,20 @@ jobs:
       - name: CLI boots
         run: python -m ragevda.cli --version
 
+  ui-accessibility:
+    name: UI accessibility (Playwright + axe-core WCAG 2.2 AA)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install pytest playwright pyyaml networkx reportlab numpy
+      - run: python -m playwright install --with-deps chromium
+      - name: Keyboard, theme, axe and visual snapshot checks
+        run: python -m pytest ui_tests/ -q
+
   version-check:
     name: Single-source version check (README == version.py == pyproject)
     runs-on: ubuntu-latest

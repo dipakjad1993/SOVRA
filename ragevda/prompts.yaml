@@ -1,4 +1,4 @@
-# RAG-EVDA Prompt Library — forward-track REAL prompts clients care about.
+# SOVRA Prompt Library — forward-track REAL prompts clients care about.
 # Frames: informational / transactional / comparison (+ local/qa). Each frame is
 # rendered per topic x persona, repeated `prompt_volume` times for noise.
 frames:

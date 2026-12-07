@@ -2,7 +2,7 @@
 
 **SOVRA — Know your share of voice before the answer is written.**
 
-![CI](https://github.com/dipakjad1993/RAG-Corpus-Entity-Vector-Distance-Auditor/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/dipakjad1993/SOVRA/actions/workflows/ci.yml/badge.svg)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![License: MIT](https://img.shields.io/badge/License-MIT-green)
 ![Local-only](https://img.shields.io/badge/LLM-100%25%20local-orange)
@@ -31,6 +31,7 @@
 * [Installation](#installation)
 * [Quick start (CLI)](#quick-start-cli)
 * [Web UI](#web-ui)
+* [Operator console (2026 UI)](#operator-console-2026-ui)
 * [Enterprise API](#enterprise-api)
 * [Python API](#python-api)
 * [Inputs](#inputs)
@@ -89,13 +90,14 @@ The Guardian is out-proximitized by NYT *despite 5x the mention volume* — the 
 
 ## What's new in 3.0.0
 
-* **SOVRA rebrand** — new product name and tagline; the Python import path stays `ragevda` for backward compatibility, and a new `sovra` package re-exports the public API.
+* **SOVRA rebrand, everywhere** — new product name, `SV` logo glyph and tagline across UI, reports, briefs, prompts and Slack alerts; the Python import path stays `ragevda` for backward compatibility, and a new `sovra` package re-exports the public API.
+* **2026 operator console** — decision-first form, one source of truth (`web_templates/index.html`, no embedded fallback), inline validation, real SSE progress, ⌘K command palette, URL-deep-linkable jobs, persistent jobs board, compact density, inline glossary + per-field provenance, shareable ZIP/links, in-page heatmap/funnel/sparklines, Settings/Integrations UI, confirm + undo, and WCAG 2.2 AA gates. See [Operator console](#operator-console-2026-ui).
 * **Two CLIs, one engine** — `sovra` (preferred) and legacy `ragevda` both point at the same entry point; single source of truth for version 3.0.0.
 * **Bounded dependencies** — upper limits on heavy ML packages, pinned dev tools, and a `geo` extra for RAGAS-style gates.
 * **Hardened containers** — no `build-essential` in the serving image, loopback-only port binding, non-root user, `/health` healthcheck, consistent offline Hugging Face setting, pinned SearXNG/Ollama images, and explicit resource limits.
 * **New config surface** — opt-in `auth`, `tenancy`, `rate_limit`, `observed_answers`, `crawler_logs`, `entity_kg`, `mmm` and `share_of_source` keys in `config.example.yaml`.
 * **llms.txt / MCP stay default-off** — P2 agent hygiene with zero direct ranking effect, not an SEO requirement.
-* **Green `make verify`** — `python -m pytest tests/ --geo -q` (**79 passed**) + `ruff check ragevda sovra tests` + version **3.0.0** (`test_version_matches_release`, `make version-check`); `[tool.ruff.lint]`; auto-removed unused imports. `make typecheck` (`mypy`) exists; `pdf_report.py` `name-defined` are PEP-562 lazy-loading false-positives, but mypy is **not** fully clean.
+* **Green `make verify`** — `python -m pytest tests/ --geo -q` (**95 passed**) + `ruff check ragevda sovra tests` + version **3.0.0** (`test_version_matches_release`, `make version-check`). `make test-ui` runs the Playwright + axe-core suite (**13 passed**) with a keyboard walkthrough, theme/density persistence across every page, WCAG 2.2 AA scans and per-surface visual snapshots; CI runs it on every push. `make typecheck` (`mypy`) exists; `pdf_report.py` `name-defined` are PEP-562 lazy-loading false-positives, but mypy is **not** fully clean. New UI regressions (`tests/test_ui_static.py`) are part of `make verify` and fail if the duplicate template, two brand names, native dialogs, emoji icons, silent truncation or hardcoded light-mode-breaking colours return.
 * **Secrets never serialized** — `report.meta.config` uses `redacted_dict()` (`SECRET_CONFIG_FIELDS`); no keys echoed into `report.json`/attribution/logs; `gsc_credentials` path not echoed.
 * **SSRF hardened** — `assert_url_allowed` re-validated on every retry + redirect hop; `ValueError` not swallowed; `robots_allowed(..., fail_closed=…)` / `RAGEVDA_ROBOTS_FAIL_CLOSED`; `post_slack_alert` `assert_url_allowed` + `webhook_allowlist` + `follow_redirects=False`.
 * **Config validation wired** — `config_schema.validate_dict` called in `RunConfig.load`, filtered to dataclass fields; `answer_harvester`, `answer_repeats`, `eval_enabled`, `attribution_*` honored.
@@ -111,9 +113,10 @@ The Guardian is out-proximitized by NYT *despite 5x the mention volume* — the 
 
 ```bash
 make verify          # = test-geo + lint + version-check (3.0.0); must be green, no failed commits
-make test            # python -m pytest tests/ -q
-make test-geo        # python -m pytest tests/ --geo -q → 79 passed
-make lint            # ruff check ragevda sovra tests
+make test            # python -m pytest tests/ -q → 86 passed, 9 skipped
+make test-geo        # python -m pytest tests/ --geo -q → 95 passed
+make test-ui         # python -m pytest ui_tests/ -q → 13 Playwright + axe-core checks
+make lint            # ruff check ragevda sovra tests ui_tests
 make typecheck       # mypy ragevda sovra (not fully clean; not part of make verify)
 make version-check   # README == version.py == pyproject == 3.0.0
 make audit           # pip-audit
@@ -143,7 +146,7 @@ python -c "from sentence_transformers import SentenceTransformer; SentenceTransf
 
 # 5. verify
 sovra --version                       # → sovra 3.0.0
-python -m pytest tests/ --geo -q      # → 79 tests with GEO gates
+python -m pytest tests/ --geo -q      # → 95 tests with GEO gates
 ```
 
 Resilience guarantee: if a requested model isn't cached, SOVRA falls back to the best real locally-available model instead of crashing — and with `require_real_models: true` (default) it aborts loudly rather than emitting degraded numbers. The TF-IDF fallback is explicit opt-in only (`RAGEVDA_ALLOW_FALLBACK=1`).
@@ -180,16 +183,31 @@ Every run is time-boxed and observable: named phase markers move progress 6→98
 
 ```bash
 sovra web --port 9000
-# → http://127.0.0.1:9000 (local operator UI; dark + light modes)
+# → http://127.0.0.1:9000 (local operator UI; dark + light + compact density)
 ```
 
-Three steps — **Inputs → Deep Analysis → Outputs**:
+Three steps — **Inputs → Deep Analysis → Outputs** — with the form above the fold and every state reflected in the URL:
 
-1. **Inputs.** Paste a brand or URL and hit Auto-Detect: live reconnaissance (homepage, robots/sitemap, JSON-LD, topic/competitor searches, Wikipedia check) pre-fills all 11 fields — brand, topics, competitors, crawl depth, locality, intent + query templates, entity weighting/ontology, ground-truth files, embedding model, SERP footprints, content feeds.
-2. **Deep Analysis.** Run Full Audit executes every engine with live progress, then shows a global CRITICAL / HIGH RISK / WATCH / STRENGTH summary plus per-engine banners and red/amber/green flagged rows.
-3. **Outputs.** Show Outputs compiles the 12-section verified report with the TL;DR verdict card and all downloads into `web_output/jobs/<timestamp>-<hash>/`.
+1. **Inputs.** Paste a brand or URL and hit Auto-Detect: live reconnaissance (homepage, robots/sitemap, JSON-LD, topic/competitor searches, Wikipedia check) pre-fills all 11 fields in visual order — brand, topics, competitors, crawl depth, locality, intent + query templates, entity weighting/ontology, ground-truth files, embedding model, SERP footprints, content feeds. Each filled field gets its own provenance chip (source + timestamp), not just an aggregate count. A FULL/LITE switch sets embedding model and harvester coherently; defaults mirror `RunConfig` (`nomic-ai/nomic-embed-text-v1.5`, `multi`, 2026 engine list). Missing fields show inline errors with focus moved to the first invalid field — no browser dialogs.
+2. **Deep Analysis.** Run Full Audit executes every engine with **real** phase-driven progress and incrementally appended SSE logs (1s poll fallback, 45s heartbeat). The 10 engine sections lazy-load as you scroll; the global CRITICAL / HIGH RISK / WATCH / STRENGTH summary appears first, with text labels as well as colour.
+3. **Outputs.** Show Outputs compiles the 12-section verified report with the TL;DR verdict card, inline verification score, glossary tooltips (hover/focus), a topic × engine SoV heatmap, citation funnel, and per-source hash + latency — plus ZIP / share-link / email / schedule actions.
 
-Jobs queue persistently (SQLite, `RAGEVDA_WORKERS` pool). With `RAGEVDA_API_KEY` set, `/run` requires X-API-Key + CSRF token with per-IP rate limiting; every fetch passes an SSRF guard and robots.txt is enforced.
+Jobs queue persistently (SQLite, `RAGEVDA_WORKERS` pool). `/jobs` is a real board (queued / running / done / failed / cancelled, progress, duration, retry, cancel, log tail); `/jobs/<id>` is a pasteable deep link that reopens a finished job on its verdict card. `⌘K`/`Ctrl+K` opens a command palette for pages, jobs and actions. Deleting a schedule asks for confirmation and offers a 10-second undo. With an API key set (env **or** Settings UI), `/run` requires X-API-Key + CSRF token with per-IP rate limiting; every fetch passes an SSRF guard and robots.txt is enforced.
+
+## Operator console (2026 UI)
+
+| Surface | What it gives an operator |
+|---|---|
+| One shell | Identical nav, active `aria-current`, theme and density controls on Audit, Jobs, History, Schedules and Settings |
+| Trust-first metrics | Proximity / invisibility / SoV / verification definitions on hover + focus, generated-at stamps, URL + hash + latency on every source row |
+| Calm density | Compact/comfortable toggle persisted across pages; tabular numerals so scores line up; colour reserved for exceptions |
+| Keyboard-first | `⌘K`/`Ctrl+K` palette, native `<button>` tabs with Enter/Space + `aria-selected`, skip link, assertive live region for completion/errors |
+| Data grid tables | Sticky headers, sort (`aria-sort`), row filter, column visibility, saved per-view state, 120-row pagination, per-table CSV and copy-row |
+| Recovery | Retry + correlation ID + offline/"waking the service…" states instead of a blank failure |
+| Empty states | What the view does, one-click offline demo (`/demo-run`), sample report (`/demo`) and a real "Run audit" CTA |
+| Accessibility | axe-core WCAG 2.2 AA gate in `make test-ui` and in CI; `make verify` enforces the static a11y regressions |
+
+Secondary routes: `/jobs`, `/jobs/<id>`, `/api/jobs`, `/stream/<job>` (SSE), `/settings`, `/demo`, `/page/section/<job>/<engine>` (lazy engine HTML), `/files/<job>/bundle.zip`.
 
 ## Enterprise API
 
@@ -246,7 +264,7 @@ Core inputs:
 | `embedding_model` | str | `nomic-ai/nomic-embed-text-v1.5` FULL default; MiniLM LITE-only |
 | `spacy_model` | str | spaCy NER checkpoint, auto-falls-back to an installed real model |
 
-Enterprise inputs (all optional, validated by Pydantic v2 with junior-readable errors): `search_intent` (informational / transactional / comparison / research / local / qa), `query_templates`, `prompt_frames` × `personas` × `prompt_volume`, `content_feeds` (RSS/sitemaps), `serp_footprints` (`engine|label|url`), `entity_aliases` / `entity_domains` / `entity_weighting` / `ontology_aliases`, `chunk_tokens` / `chunk_overlap_tokens` / `target_entity_density` / `top_k_retrieval`, 10-engine `engine_matrix`, `gsc_credentials` / `ga4_property` / `drift_webhook_url`, `api_key` / `fetch_allowlist`, Ollama `ollama_base_url` / `ollama_model`, eval thresholds. The new opt-in surface — `auth`, `tenancy`, `rate_limit`, `observed_answers`, `crawler_logs`, `entity_kg`, `mmm`, `share_of_source` — is documented in `config.example.yaml`. Template with every field explained: `config.example.yaml`.
+The web form mirrors these defaults (FULL = nomic + multi, LITE = MiniLM + DuckDuckGo; 2026 engine matrix). Enterprise inputs (all optional, validated by Pydantic v2 with junior-readable errors): `search_intent` (informational / transactional / comparison / research / local / qa), `query_templates`, `prompt_frames` × `personas` × `prompt_volume`, `content_feeds` (RSS/sitemaps), `serp_footprints` (`engine|label|url`), `entity_aliases` / `entity_domains` / `entity_weighting` / `ontology_aliases`, `chunk_tokens` / `chunk_overlap_tokens` / `target_entity_density` / `top_k_retrieval`, 10-engine `engine_matrix`, `gsc_credentials` / `ga4_property` / `drift_webhook_url`, `api_key` / `fetch_allowlist`, Ollama `ollama_base_url` / `ollama_model`, eval thresholds. The new opt-in surface — `auth`, `tenancy`, `rate_limit`, `observed_answers`, `crawler_logs`, `entity_kg`, `mmm`, `share_of_source` — is documented in `config.example.yaml`. Template with every field explained: `config.example.yaml`.
 
 ## Features
 
@@ -283,6 +301,8 @@ Enterprise inputs (all optional, validated by Pydantic v2 with junior-readable e
 
 Every audit writes a self-contained folder (`ragevda_output/` or `web_output/jobs/<timestamp>-<hash>/`) under the 5-output contract — `report.json` (machine) · `dashboard.html` (human) · `corpus.duckdb` + `drift_timeseries.duckdb` (analyst) · `rag_content_brief.md` + `action_plan` + `wp_drafts/` (action) · Looker bundles. The CSVs (`proximity_scores`, `entity_citation_summary`, `off_page_targets`, `recommendations`, `sources`, `verification`, `sentiment_audit`, `share_of_voice_heatmap`, `token_density_adjuster`, `poisoning_*`, `semantic_drift`, …) are written directly into that same output folder, alongside `report.json` and `dashboard.html` — not into a separate archive.
 
+In the web UI you can also download the entire job folder as `bundle.zip`, copy a read-only `/jobs/<id>` link, email the report, or schedule a recurring delivery. The Outputs page renders the SoV heatmap and citation funnel in HTML with text equivalents, and the dashboard shows each source's content hash and fetch latency inline.
+
 Query DuckDB directly: `SELECT url, title, http_status, age_days FROM sources ORDER BY age_days;`
 
 ## Deploy (LITE vs FULL)
@@ -295,7 +315,7 @@ Query DuckDB directly: `SELECT url, title, http_status, age_days FROM sources OR
 | Boot / audit RSS | ~180–250 MB / ~380–450 MB | ~400 MB+ / ~1.8 GB |
 | Serving | gunicorn 1 worker × 2 threads, model-free `/health` | gunicorn 1 worker × 8 threads |
 
-Both images run as a non-root user with `HF_HUB_OFFLINE=1`; the FULL image pre-caches models at build time. `docker-compose.yml` binds the web UI to `127.0.0.1:9000`, pins SearXNG/Ollama images, keeps Ollama off the host network, and sets resource limits. Required env on Render: `RAGEVDA_LITE=1`, `RAGEVDA_ALLOW_FALLBACK=1`, `RAGEVDA_DISABLE_RERANKER=1`, `RAGEVDA_WORKERS=1` (all in `render.yaml`). Optional: `RAGEVDA_API_KEY`, `BRAVE_API_KEY` / `TAVILY_API_KEY` / `EXA_API_KEY`, `AI_CRAWLER_LOG`, `GSC_CREDENTIALS` / `GA4_PROPERTY`. Free services sleep — `/health` must return `{"ok": true}` once awake. If the deploy URL 404s, the service was likely created manually: either create it as a Blueprint from `render.yaml` or set Dockerfile Path to `./Dockerfile.render` and redeploy.
+The web **Settings** page manages SearXNG/Ollama endpoints, Slack completion webhook, API key, tenant label and per-IP rate limit in `web_output/ui_settings.json` (no YAML editing on the server). Both images run as a non-root user with `HF_HUB_OFFLINE=1`; the FULL image pre-caches models at build time. `docker-compose.yml` binds the web UI to `127.0.0.1:9000`, pins SearXNG/Ollama images, keeps Ollama off the host network, and sets resource limits. Required env on Render: `RAGEVDA_LITE=1`, `RAGEVDA_ALLOW_FALLBACK=1`, `RAGEVDA_DISABLE_RERANKER=1`, `RAGEVDA_WORKERS=1` (all in `render.yaml`). Optional: `RAGEVDA_API_KEY`, `BRAVE_API_KEY` / `TAVILY_API_KEY` / `EXA_API_KEY`, `AI_CRAWLER_LOG`, `GSC_CREDENTIALS` / `GA4_PROPERTY`. Free services sleep — `/health` must return `{"ok": true}` once awake. If the deploy URL 404s, the service was likely created manually: either create it as a Blueprint from `render.yaml` or set Dockerfile Path to `./Dockerfile.render` and redeploy.
 
 ## Docs
 
@@ -315,7 +335,9 @@ Deep dives live in `docs/` — start with the map, not the walls of text:
 | HTTP 403/401/402 fetch warnings | Paywalled / bot-blocked sites | Expected — skipped, only fetchable pages kept |
 | `verified: false` / low score | Thin corpus, partial provenance | Honest low confidence, not a crash — widen topics/feeds |
 | Old UI after updating | Server doesn't hot-reload | Restart `sovra web`, hard-refresh (Ctrl+Shift+R) |
-| Audit feels "stuck" | Slow hosts / big embedding batches | Watch the 45s heartbeat; narrow scope (`max_pages` 40–80, `crawl_depth` 10–20) or set `RAGEVDA_LITE=1` |
+| "Waking the service…" / fetch failure on a sleeping host | Free-tier cold start (~60s) | UI retries automatically and shows a correlation ID — retry from the error card or reopen the job link |
+| Analysis table looks empty | Engine section lazy-loads on scroll | Scroll to the section or use the jump nav; each fetches its own `/page/section/<job>/<engine>` fragment |
+| Audit feels "stuck" | Slow hosts / big embedding batches | Watch the real phase label and 45s heartbeat; narrow scope (`max_pages` 40–80, `crawl_depth` 10–20) or set `RAGEVDA_LITE=1` |
 | Audit too slow overall | 200 pages × retries + CPU transformers | Triage config (~3–5 min) or add Brave/Tavily/Exa keys to skip dead-end fetches |
 
 ## Responsible use

@@ -1,4 +1,4 @@
-"""RAG-EVDA FastAPI service (enterprise API).
+"""SOVRA FastAPI service (enterprise API).
 
 Replaces sync Flask single-flight with async endpoints + background workers +
 API-key auth + persistent job store. Flask ``webapp.py`` remains for the local

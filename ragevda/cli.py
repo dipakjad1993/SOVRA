@@ -1,4 +1,4 @@
-"""Command-line interface for RAG-EVDA.
+"""Command-line interface for SOVRA.
 
 Usage
 -----

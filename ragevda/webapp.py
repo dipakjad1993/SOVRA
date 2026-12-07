@@ -1,17 +1,17 @@
-"""RAG-EVDA local web application.
+"""SOVRA local web application.
 
 A self-contained Flask app that provides:
 
-* A **start page** with the five Section-2 inputs (brand, topics, competitors,
-  crawl depth, locality) plus an advanced panel (harvester choice, models).
-* **Real-time tracking** via polling: on submit it launches the full local
-  pipeline (live DuckDuckGo / SearXNG / file harvesting, local embeddings,
-  spaCy NER, co-occurrence graph, proximity / citation-gap / invisibility
-  analysis) and the browser polls for progress, a progress bar, an elapsed
-  timer and live log lines.
-* **Real outputs** — when the run finishes it serves the generated dashboard,
-  CSVs and JSON from the job's output directory.
-* **Light / dark theme toggle** (persisted in localStorage).
+* A **start page** with the five core inputs (brand, topics, competitors,
+  crawl depth, locality) plus advanced inputs 6-11 and engine tuning.
+* **Real-time tracking** through Server-Sent Events (polling fallback): each
+  job emits real phase markers, incremental log lines and an elapsed timer.
+* **A jobs board** with queued/running/failed/done states, retry, cancel and
+  per-job deep links (``/jobs/<id>`` restores the working step).
+* **Real outputs** — dashboard, CSVs, JSON, PDF and a one-click ZIP bundle.
+* **Settings / integrations** — SearXNG, Ollama, Slack webhook and API key
+  managed in the UI instead of YAML only.
+* **One shell** across every page: consistent nav, theme and density controls.
 
 Run with:
     python -m ragevda.webapp            # http://127.0.0.1:8765
@@ -25,9 +25,13 @@ import json
 import logging
 import os
 import re
+import sqlite3
 import threading
+import time
 import uuid
+import zipfile
 from datetime import datetime, timezone
+from html import escape as _html_escape
 from typing import Dict
 
 from flask import Flask, Response, request, send_from_directory, redirect
@@ -240,618 +244,6 @@ class _JobLogHandler(logging.Handler):
 # ---------------------------------------------------------------------------
 # Start page HTML
 # ---------------------------------------------------------------------------
-INDEX_HTML = r"""<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#141218" id="metaTheme">
-<meta name="description" content="RAG-EVDA — enterprise local vector intelligence for AI-search visibility. Zero-cost, verified, real-time.">
-<title>RAG-EVDA — RAG Corpus Entity & Vector Distance Auditor</title>
-<style>
-__M3_STYLE__
-/* ---- enterprise web-app layer (2026 Pixel / M3 Expressive) ---- */
-.m3-app-inner{max-width:1280px}
-.card{background:var(--m3-surface-container-low); border:1px solid var(--m3-outline-variant);
-  border-radius:var(--m3-shape-m); padding:20px 22px; margin-bottom:16px; box-shadow:var(--m3-shadow-1);
-  transition:transform .3s var(--m3-ease), box-shadow .3s var(--m3-ease), background-color .35s, border-color .35s}
-.card:hover{box-shadow:var(--m3-shadow-2)}
-.card label.m3-fieldlabel,.card label{display:block; font-weight:600; font-size:13px; margin:0 0 6px; color:var(--m3-on-surface)}
-.card .hint{color:var(--m3-on-surface-variant); font-size:12.5px; margin:-2px 0 12px; line-height:1.65}
-.card .row{display:flex; gap:12px; margin-top:12px; flex-wrap:wrap; align-items:flex-end}
-.m3-nav a.on{background:var(--m3-secondary-container); color:var(--m3-on-secondary-container)}
-.nav-btns{display:flex; gap:12px; margin-top:20px; flex-wrap:wrap}
-.err{color:var(--m3-error)}
-iframe{width:100%; height:82vh; border:1px solid var(--m3-outline-variant);
-  border-radius:var(--m3-shape-m); background:var(--m3-surface-container-lowest); box-shadow:var(--m3-shadow-2); color-scheme:dark}
-body.light iframe,body[data-theme="light"] iframe{color-scheme:light}
-.m3-adv{display:inline-flex; align-items:center; gap:8px; background:none; border:none;
-  color:var(--m3-primary); font-weight:700; font-size:14px; cursor:pointer; padding:6px 0; font-family:var(--m3-font)}
-#result{margin-top:20px}
-/* hero / bento / enterprise */
-.hero{position:relative; overflow:hidden; border:1px solid var(--m3-outline-variant);
-  border-radius:var(--m3-shape-l); padding:30px 30px 26px; margin:6px 0 20px;
-  background:linear-gradient(135deg, color-mix(in srgb, var(--m3-primary) 16%, transparent), transparent 55%),
-  linear-gradient(225deg, color-mix(in srgb, var(--m3-tertiary) 13%, transparent), transparent 50%),
-  var(--m3-surface-container-low); box-shadow:var(--m3-shadow-2)}
-.hero h1{font-size:clamp(26px,3.6vw,38px); line-height:1.08; letter-spacing:-.7px; margin:0 0 8px; font-weight:800}
-.hero h1 .grad{background:linear-gradient(90deg,var(--m3-primary),var(--m3-tertiary));
-  -webkit-background-clip:text; background-clip:text; color:transparent}
-.hero p{color:var(--m3-on-surface-variant); font-size:15px; line-height:1.7; max-width:900px; margin:0 0 14px}
-.trust-row{display:flex; gap:8px; flex-wrap:wrap; margin-top:6px}
-.bento{display:grid; gap:16px; grid-template-columns:repeat(12,1fr); margin:0 0 6px}
-.bento .card{margin-bottom:0}
-.span7{grid-column:span 7}.span5{grid-column:span 5}.span6{grid-column:span 6}
-.span4{grid-column:span 4}.span8{grid-column:span 8}.span12{grid-column:span 12}
-@media(max-width:960px){.span7,.span5,.span6,.span4,.span8{grid-column:span 12}}
-.field-head{display:flex; align-items:center; gap:12px; margin-bottom:4px}
-.field-ico{width:38px; height:38px; border-radius:12px; flex:0 0 auto; display:flex; align-items:center; justify-content:center;
-  font-size:18px; background:var(--m3-primary-container); color:var(--m3-on-primary-container); box-shadow:var(--m3-shadow-1)}
-.field-num{margin-left:auto; font-size:11px; font-weight:800; letter-spacing:.8px; color:var(--m3-on-surface-variant);
-  background:var(--m3-surface-container-high); border:1px solid var(--m3-outline-variant); padding:3px 10px; border-radius:99px}
-.fill-badge{display:none; font-size:11px; font-weight:800; color:var(--m3-on-tertiary-container);
-  background:var(--m3-tertiary-container); padding:3px 10px; border-radius:99px; margin-left:8px}
-.fill-badge.show{display:inline-block; animation:pageIn .4s var(--m3-ease)}
-.skel{position:relative; overflow:hidden; background:var(--m3-surface-container-high); border-radius:12px; min-height:18px}
-.skel::after{content:""; position:absolute; inset:0; transform:translateX(-100%);
-  background:linear-gradient(90deg, transparent, color-mix(in srgb, var(--m3-primary) 22%, transparent), transparent);
-  animation:shimmer 1.4s infinite}
-@keyframes shimmer{to{transform:translateX(100%)}}
-#toasts{position:fixed; right:18px; bottom:18px; z-index:99; display:flex; flex-direction:column; gap:10px; max-width:min(420px,90vw)}
-.toast{background:var(--m3-surface-container-highest); color:var(--m3-on-surface); border:1px solid var(--m3-outline-variant);
-  border-radius:16px; padding:12px 16px; box-shadow:var(--m3-shadow-3); font-size:13px; animation:pageIn .35s var(--m3-ease)}
-.toast.ok{border-color:var(--m3-tertiary)} .toast.bad{border-color:var(--m3-error)}
-.run-bar{position:sticky; bottom:14px; z-index:15; display:flex; gap:10px; align-items:center; flex-wrap:wrap;
-  background:color-mix(in srgb, var(--m3-surface-container) 92%, transparent); backdrop-filter:blur(12px);
-  border:1px solid var(--m3-outline-variant); border-radius:20px; padding:12px 14px; box-shadow:var(--m3-shadow-2); margin-top:16px}
-.stat-strip{display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); margin:14px 0 4px}
-.stat-strip .m3-kpi{padding:14px 16px} .stat-strip .m3-kpi .v{font-size:22px}
-.ent-footer{margin-top:26px; padding-top:18px; border-top:1px solid var(--m3-outline-variant);
-  color:var(--m3-on-surface-variant); font-size:12.5px; line-height:1.7; display:flex; gap:14px; flex-wrap:wrap; justify-content:space-between}
-kbd.m3-code{font-family:var(--m3-font)}
-/* ---- enterprise alignment / formatting hardening ---- */
-.m3-app-inner{margin:0 auto; padding:0 20px; width:100%; box-sizing:border-box}
-.m3-container{max-width:1280px; margin:0 auto; padding:20px; box-sizing:border-box}
-.m3-app-bar{position:sticky; top:0; z-index:50; backdrop-filter:blur(12px)}
-.m3-app-bar .m3-app-inner{display:flex; align-items:center; gap:14px; padding-top:10px; padding-bottom:10px}
-.m3-nav{display:flex; gap:8px; margin-left:auto; align-items:center; flex-wrap:wrap}
-.m3-nav a{padding:8px 14px; border-radius:99px; text-decoration:none; font-weight:700; font-size:13px; white-space:nowrap}
-.m3-input,.m3-select,textarea.m3-input,input.m3-input{width:100%; box-sizing:border-box; text-align:left}
-table{width:100%; border-collapse:collapse; table-layout:auto}
-th,td{padding:10px 12px; text-align:left; vertical-align:top; font-size:13px}
-th{white-space:nowrap}
-tr:nth-child(even) td{background:color-mix(in srgb, var(--m3-surface-container-high) 45%, transparent)}
-.verified-badge,.estimate-badge{display:inline-block; font-size:11px; font-weight:800; letter-spacing:.4px; padding:3px 10px; border-radius:99px; margin:2px 4px 2px 0}
-.verified-badge{background:color-mix(in srgb, #1abc9c 22%, transparent); border:1px solid #1abc9c}
-.estimate-badge{background:color-mix(in srgb, #e67e22 20%, transparent); border:1px solid #e67e22}
-.steps{display:flex; gap:8px; flex-wrap:wrap; margin:12px 0}
-.steps .step{flex:1 1 180px; padding:10px 14px; border-radius:14px; border:1px solid var(--m3-outline-variant); font-size:13px; font-weight:700}
-.steps .step.active{background:var(--m3-primary-container); color:var(--m3-on-primary-container)}
-@media(max-width:720px){.m3-app-bar .m3-app-inner{flex-wrap:wrap}.hero{padding:22px 18px}th,td{font-size:12px; padding:8px}}
-@media(max-width:768px){.bento{grid-template-columns:1fr}.bento .card{grid-column:span 12}}
-img,canvas,svg{max-width:100%;height:auto} img[loading]{content-visibility:auto}
-body{font-family:var(--m3-font,Google Sans,Roboto Flex,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif)}
-</style></head>
-<body>
-<div class="m3-app-bar"><div class="m3-app-inner">
-  <div class="m3-logo">EV</div>
-  <div class="m3-title">RAG-EVDA
-    <small>RAG Corpus Entity &amp; Vector Distance Auditor · Enterprise 2026</small>
-  </div>
-  <nav class="m3-nav">
-    <a href="/" class="on">Audit</a>
-    <a href="/history">History &amp; Trends</a>
-    <a href="/schedules">Schedules</a>
-  </nav>
-  <button class="m3-btn outlined" id="themeBtn" title="Toggle dark / light (Material 3)">Theme</button>
-</div></div>
-
-<div class="m3-container">
-<div class="hero">
-  <h1>AI-search visibility, <span class="grad">measured in vector space.</span></h1>
-  <p>Local, zero-cost, fully verified vector intelligence. Paste any brand or website URL, hit
-  <b>Auto-Detect Deep Research</b> — the tool performs live multi-source reconnaissance and pre-fills
-  <b>all 11 enterprise inputs</b> with real, verified, real-time data. Then <b>Run Full Audit</b> executes
-  all <b>10 micro-engines</b> (harvest → embeddings → NER graphs → citation gaps → chunking → drift →
-  LLM briefs → sentiment → synthetic queries → token density) and <b>Show Outputs</b> delivers the
-  in-depth competitive report. No OpenAI / Ahrefs / Semrush keys. 2026 Pixel type · Material 3 Expressive · fluid navigation.</p>
-  <div class="trust-row">
-    <span class="m3-chip"><b>100%</b> local &amp; zero-cost</span>
-    <span class="m3-chip"><b>11</b> enterprise inputs</span>
-    <span class="m3-chip"><b>10</b> micro-engines</span>
-    <span class="m3-chip"><span class="verified-badge">VERIFIED</span> real-time evidence</span>
-    <span class="m3-chip"><span class="estimate-badge">ESTIMATE</span> engine/poisoning/queries = triage only</span>
-    <span class="m3-chip"><b>M3</b> dark / light perfected</span>
-  </div>
-  <div class="stat-strip" id="heroStats">
-    <div class="m3-kpi"><div class="v" id="hsTopics">—</div><div class="l">Topics detected</div></div>
-    <div class="m3-kpi"><div class="v" id="hsComps">—</div><div class="l">Competitors mapped</div></div>
-    <div class="m3-kpi"><div class="v" id="hsDepth">—</div><div class="l">Crawl depth</div></div>
-    <div class="m3-kpi"><div class="v" id="hsLocality">—</div><div class="l">Locality signal</div></div>
-  </div>
-</div>
-
-<div class="step-wrap" role="tablist" aria-label="Audit stages">
-  <div class="step active" id="step1" role="tab" tabindex="0" onclick="goStep('inputs')"><span class="num">1</span> Inputs · 11 fields</div>
-  <div class="step-sep"></div>
-  <div class="step" id="step2" role="tab" tabindex="0" onclick="goStep('features')"><span class="num">2</span> Deep Analysis · 10 engines</div>
-  <div class="step-sep"></div>
-  <div class="step" id="step3" role="tab" tabindex="0" onclick="goStep('outputs')"><span class="num">3</span> Outputs · verified report</div>
-</div>
-
-<div id="page-inputs" class="page active">
-<form id="auditForm">
-  <div class="card">
-    <div class="field-head"><div class="field-ico"></div>
-      <label class="m3-fieldlabel" style="margin:0">1) Target Brand Name / Website URL — Deep-Research Entry Point</label>
-      <span class="field-num">INPUT 01 · REQUIRED</span><span class="fill-badge" id="fb-brand">AUTO-FILLED</span></div>
-    <div class="hint">Paste a brand <b>or any website / URL</b> (e.g. <span class="m3-code">https://yoursite.com</span>) then click
-      <b>Auto-Detect Deep Research</b>. The tool fetches the live homepage in real time, scans robots / sitemap / about / products,
-      reads schema.org JSON-LD + feeds + headings, runs budgeted live web searches for topics / competitors / HQ country, detects
-      language + local Ollama / SearXNG services, scores search intent, and <b>fills all 11 input groups below</b> with verified live evidence. Nothing is invented.</div>
-    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-      <input type="text" name="target_brand" placeholder="YourBrand or https://yoursite.com" required class="m3-input" style="flex:1;min-width:260px">
-      <button type="button" class="m3-btn" id="probeBtn">Auto-Detect Deep Research</button>
-    </div>
-    <div id="probeStatus" class="hint" style="margin-top:8px;display:none"></div>
-    <div id="probeStages" class="hint" style="display:none; margin-top:6px"></div>
-  </div>
-
-  <div class="bento">
-  <div class="card span7">
-    <div class="field-head"><div class="field-ico"></div>
-      <label class="m3-fieldlabel" style="margin:0">2) Target Industry Topics / Concepts</label>
-      <span class="field-num">INPUT 02 · 3–10+</span></div>
-    <div class="hint">High-value contextual topics &amp; seed keywords auto-extracted from live headings, meta keywords, JSON-LD categories, nav labels, news-sitemap headlines &amp; real search titles. One per line or comma-separated — no limit.</div>
-    <textarea name="industry_topics" class="m3-input" placeholder="your primary industry topic&#10;your secondary topic&#10;your tertiary topic" required></textarea>
-  </div>
-
-  <div class="card span5">
-    <div class="field-head"><div class="field-ico"></div>
-      <label class="m3-fieldlabel" style="margin:0">3) Competitor Entities</label>
-      <span class="field-num">INPUT 03 · 2–5+</span></div>
-    <div class="hint">Direct rivals mined from on-page comparisons + live “competitors / alternatives / rivals” searches, sanitized against generic words. One per line.</div>
-    <textarea name="competitor_entities" class="m3-input" placeholder="CompetitorA&#10;CompetitorB&#10;CompetitorC" required></textarea>
-  </div>
-  </div>
-
-  <div class="m3-field-grid">
-    <div class="card">
-      <div class="field-head"><div class="field-ico">≡</div>
-        <label class="m3-fieldlabel" style="margin:0">4) Crawl Depth Parameter</label>
-        <span class="field-num">INPUT 04</span></div>
-      <div class="hint">Pages / results per query (Top 50 / Top 100). Auto-Detect scales this from real sitemap size &amp; news velocity.</div>
-      <input type="number" name="crawl_depth" value="50" min="1" max="200" class="m3-input">
-    </div>
-    <div class="card">
-      <div class="field-head"><div class="field-ico"></div>
-        <label class="m3-fieldlabel" style="margin:0">5) Target Locality / Geo Target</label>
-        <span class="field-num">INPUT 05 · OPTIONAL</span></div>
-      <div class="hint">Region / country code (US, UK, Detroit). Detected from geo meta, hreflang, currency, city &amp; TLD signals.</div>
-      <input type="text" name="locality" placeholder="US" class="m3-input">
-    </div>
-  </div>
-
-  <div class="card">
-    <button type="button" class="m3-adv" id="advToggle"> Enterprise inputs 6–11 + engine tuning (auto-filled — review &amp; expand)</button>
-    <div id="advPanel" style="margin-top:14px;">
-      <div class="m3-field-grid">
-        <div>
-          <label class="m3-fieldlabel">Harvester</label>
-          <select name="harvester" class="m3-input">
-            <option value="multi">Multi fan-out (SearXNG + Brave/Tavily/Exa + UGC — recommended)</option>
-            <option value="multi" selected>multi (SearXNG + paid APIs + UGC, recommended)</option>
-            <option value="searxng">SearXNG (self-hosted)</option>
-            <option value="answers">Answers only (needs paid keys)</option>
-            <option value="file">Local corpus folder</option>
-          </select>
-          <label class="m3-check" style="margin-top:10px">
-            <input type="checkbox" name="prefer_searxng"> Prefer SearXNG (use my SearXNG URL as the primary live search when set)
-          </label>
-        </div>
-      </div>
-      <div class="m3-field-grid">
-        <div>
-          <label class="m3-fieldlabel">SearXNG base URL</label>
-          <input type="text" name="searxng_base_url" placeholder="http://localhost:8080" class="m3-input">
-        </div>
-      </div>
-      <div style="margin-top:12px; display:flex; gap:20px; align-items:center; flex-wrap:wrap">
-        <label class="m3-check"><input type="checkbox" name="auto_threshold" checked> Auto-calibrate relevance threshold (recommended)</label>
-        <div>
-          <label class="m3-fieldlabel">Manual threshold (if unchecked)</label>
-          <input type="number" name="high_relevance_threshold" value="0.70" min="0.1" max="0.95" step="0.05" style="width:110px;" class="m3-input">
-        </div>
-      </div>
-      <div style="margin-top:12px">
-        <label class="m3-fieldlabel">spaCy model</label>
-        <input type="text" name="spacy_model" value="en_core_web_sm" class="m3-input">
-      </div>
-      <div class="m3-field-grid" style="margin-top:12px">
-        <div>
-          <label class="m3-fieldlabel">Search intent (2026 standard: informational/transactional/comparison/research/local/qa)</label>
-          <select name="search_intent" class="m3-input">
-            <option value="informational" selected>Informational</option>
-            <option value="transactional">Transactional</option>
-            <option value="comparison">Comparison</option>
-            <option value="research">Research</option>
-            <option value="local">Local</option>
-            <option value="qa">Q&A</option>
-          </select>
-        </div>
-        <div>
-          <label class="m3-fieldlabel">AI-engine matrix (comma-separated)</label>
-          <input type="text" name="engine_matrix" value="Google AI Overviews, Google AI Mode, ChatGPT, Gemini, Claude, Perplexity, Bing Copilot, Grok, Meta AI, DeepSeek" class="m3-input">
-        </div>
-      </div>
-      <div class="m3-field-grid" style="margin-top:12px">
-        <div>
-          <label class="m3-fieldlabel">7) Custom Entity Weighting / Ontology Mapping</label>
-          <div class="hint" style="margin:2px 0 8px;font-size:12px;">One per line: <code class="m3-code">Entity|weight</code> (weight &gt; 0, default 1) then <code class="m3-code">Entity|alias1,alias2</code> for sub-brands / product / patent names.</div>
-          <textarea name="entity_weighting" class="m3-input" placeholder="AcmeCorp|1.5&#10;GlobexInc|1.0&#10;AcmeCorp Pro|AcmeCorp"></textarea>
-        </div>
-        <div>
-          <label class="m3-fieldlabel">6) Query Templates for Search Intent (format: intent|pattern)</label>
-          <div class="hint" style="margin:2px 0 8px;font-size:12px;">One per line, <code class="m3-code">{topic}</code> / <code class="m3-code">{brand}</code> substituted, e.g. <code class="m3-code">transactional|best {topic} software</code>.</div>
-          <textarea name="query_templates" class="m3-input" placeholder="transactional|best {topic} options&#10;comparison|{brand} vs alternatives"></textarea>
-        </div>
-      </div>
-      <div class="m3-field-grid" style="margin-top:12px">
-        <div>
-          <label class="m3-fieldlabel">10) Search-Engine Scraping Footprints (SERP snippet types)</label>
-          <div class="hint" style="margin:2px 0 8px;font-size:12px;">Specific source URLs surfaced by an AI engine, ingested separately. Format: <code class="m3-code">engine|label|url</code>.</div>
-          <textarea name="serp_footprints" class="m3-input" placeholder="Google AI Overviews|industry survey|https://research.example.com/path&#10;Perplexity|guide|https://guide.example.com/path"></textarea>
-        </div>
-        <div>
-          <label class="m3-fieldlabel">8) Historical Ground-Truth Corpora (internal brand docs)</label>
-          <div class="hint" style="margin:2px 0 8px;font-size:12px;">PDF / whitepaper / Markdown file paths so the tool compares Internal Brand Perception Vector vs Web RAG Vector. One per line.</div>
-          <textarea name="corpus_files" class="m3-input" placeholder="./corpus/whitepaper.pdf&#10;./corpus/product-specs.txt"></textarea>
-        </div>
-      </div>
-      <div class="m3-field-grid" style="margin-top:12px">
-        <div>
-          <label class="m3-fieldlabel">11) Competitor Content Change Logs — RSS / sitemap feeds</label>
-          <div class="hint" style="margin:2px 0 8px;font-size:12px;">Competitor / industry feeds ingested in near-real-time for freshness.</div>
-          <textarea name="content_feeds" class="m3-input" placeholder="https://competitor.com/feed.xml&#10;https://competitor.com/sitemap.xml"></textarea>
-        </div>
-        <div>
-          <label class="m3-fieldlabel">11b) Local corpus directory (ground-truth folder)</label>
-          <div class="hint" style="margin:2px 0 8px;font-size:12px;">Alternative to per-file list — point at an entire internal docs folder.</div>
-          <input type="text" name="corpus_dir" class="m3-input" placeholder="./corpus/ground-truth">
-        </div>
-      </div>
-      <div class="m3-field-grid" style="margin-top:12px">
-        <div>
-          <label class="m3-fieldlabel">Synthetic query count</label>
-          <input type="number" name="synthetic_query_count" value="12" min="0" max="100" class="m3-input">
-        </div>
-        <div>
-          <label class="m3-fieldlabel">Chunk / density settings</label>
-          <div style="display:flex;gap:8px">
-            <input class="m3-input" type="number" name="chunk_tokens" value="512" min="64" max="8192" title="Chunk tokens" style="width:110px">
-            <input class="m3-input" type="number" name="target_entity_density" value="0.015" step="0.001" min="0" max="1" title="Target entity density" style="width:110px">
-            <input class="m3-input" type="number" name="top_k_retrieval" value="5" min="1" max="50" title="Top-k retrieval" style="width:90px">
-          </div>
-          <div class="hint" style="margin:4px 0 0;font-size:11px;">chunk tokens · target density · top-k</div>
-        </div>
-      </div>
-      <div class="m3-field-grid" style="margin-top:12px">
-        <div>
-          <label class="m3-fieldlabel">Max pages to fetch (0 = unlimited)</label>
-          <input type="number" name="max_pages" value="200" min="0" max="10000" class="m3-input">
-          <div class="hint" style="margin:4px 0 0;font-size:11px;">Hard page-fetch cap. 200 keeps free-tier RAM safe; 0 removes all restrictions (needs a big box — each page costs fetch + embed RAM/time).</div>
-        </div>
-        <div>
-          <label class="m3-fieldlabel">Max search queries (0 = unlimited)</label>
-          <input type="number" name="max_search_queries" value="120" min="0" max="10000" class="m3-input">
-          <div class="hint" style="margin:4px 0 0;font-size:11px;">Bounds outbound live-search calls (primary topic + brand/competitor queries are always preserved).</div>
-        </div>
-      </div>
-      <div class="m3-field-grid" style="margin-top:12px">
-        <div>
-          <label class="m3-fieldlabel">9) Target Embedding Model Selection</label>
-          <input type="text" name="embedding_model" value="sentence-transformers/all-MiniLM-L6-v2" class="m3-input">
-          <div class="hint" style="margin:4px 0 0;font-size:11px;">Pick the embedding architecture matching the AI engine's vector space (e.g. <code class="m3-code">bge-large-en-v1.5</code>, <code class="m3-code">all-MiniLM-L6-v2</code>). Operator supplies a local model.</div>
-        </div>
-        <div>
-          <label class="m3-fieldlabel">Ollama model (optional local LLM)</label>
-          <input type="text" name="ollama_model" value="llama3" class="m3-input">
-          <div class="hint" style="margin:4px 0 0;font-size:11px;">Ollama base URL:</div>
-          <input type="text" name="ollama_base_url" placeholder="http://localhost:11434" class="m3-input">
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="run-bar">
-    <button type="submit" class="m3-btn" id="runBtn">Run Full Audit — 10 engines</button>
-    <button type="button" class="m3-btn tonal" id="outputsBtn" style="display:none">Show Outputs</button>
-    <span class="hint" id="status" style="margin:0"></span>
-  </div>
-
-  <div class="m3-progress-block" id="barwrap" style="display:none">
-    <div class="m3-barlabel"><span id="stage">Initializing…</span><span><span id="pct">0%</span> · <span id="timer">00:00</span></span></div>
-    <div class="m3-progress-track"><div class="m3-progress-fill" id="barfill"></div></div>
-  </div>
-
-  <div class="m3-console" id="console" style="display:none" aria-live="polite"></div>
-</form>
-</div>
-
-<div id="page-features" class="page"></div>
-<div id="page-outputs" class="page"></div>
-<div id="result"></div>
-<div id="toasts"></div>
-<footer class="ent-footer">
-  <span><b>RAG-EVDA Enterprise 2026</b> · Material 3 Expressive · 2026 Pixel type (Google Sans / Roboto Flex) · zero-cost local inference</span>
-  <span>Dark / light is fully token-driven — every surface re-renders on toggle · <a href="/history">History</a> · <a href="/schedules">Schedules</a></span>
-</footer>
-
-<script>
-// ---- enterprise theme toggle (fixed dark/light rendering) ----
-const themeBtn = document.getElementById('themeBtn');
-const metaTheme = document.getElementById('metaTheme');
-function applyTheme(t, animate){
-  if(animate){ document.body.classList.add('theme-anim'); setTimeout(()=>document.body.classList.remove('theme-anim'), 450); }
-  const light = (t==='light');
-  document.body.classList.toggle('light', light);
-  document.body.setAttribute('data-theme', light ? 'light' : 'dark');
-  document.documentElement.style.colorScheme = light ? 'light' : 'dark';
-  if(metaTheme) metaTheme.setAttribute('content', light ? '#F3EDF7' : '#141218');
-  themeBtn.textContent = light ? ' Light' : ' Dark';
-}
-let savedTheme = null;
-try{ savedTheme = localStorage.getItem('ragevda-theme'); }catch(e){}
-if(!savedTheme && window.matchMedia){ savedTheme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; }
-applyTheme(savedTheme||'dark', false);
-themeBtn.onclick = () => {
-  const next = (document.body.classList.contains('light') || document.body.getAttribute('data-theme')==='light') ? 'dark':'light';
-  try{ localStorage.setItem('ragevda-theme', next); }catch(e){}
-  applyTheme(next, true); toast(next==='light' ? 'Light mode — Material 3 light tokens applied.' : 'Dark mode — Material 3 dark tokens applied.');
-};
-function toast(msg, kind){
-  const box=document.getElementById('toasts'); if(!box) return;
-  const el=document.createElement('div'); el.className='toast'+(kind==='ok'?' ok':kind==='bad'?' bad':''); el.innerHTML=msg;
-  box.appendChild(el); setTimeout(()=>{ el.style.opacity='0'; setTimeout(()=>el.remove(),400); }, 4200);
-}
-// ---- fluid stepper navigation ----
-let lastJob=null;
-function goStep(which){
-  const inputs=document.getElementById('page-inputs'), feats=document.getElementById('page-features'), outs=document.getElementById('page-outputs');
-  inputs.classList.remove('active'); feats.classList.remove('active'); outs.classList.remove('active');
-  setStep('step1',''); setStep('step2',''); setStep('step3','');
-  if(which==='inputs'){ inputs.classList.add('active'); setStep('step1','active'); }
-  else if(which==='features'){
-    if(!lastJob){ toast('Run an audit first — analysis appears here.'); inputs.classList.add('active'); setStep('step1','active'); return; }
-    feats.classList.add('active'); setStep('step1','done'); setStep('step2','active'); loadFeatures(lastJob, true);
-  } else {
-    if(!lastJob){ toast('Run an audit first — outputs appear here.'); inputs.classList.add('active'); setStep('step1','active'); return; }
-    outs.classList.add('active'); setStep('step1','done'); setStep('step2','done'); setStep('step3','active'); loadOutputs(lastJob, true);
-  }
-  window.scrollTo({top:0, behavior:'smooth'});
-}
-
-const adv = document.getElementById('advToggle');
-adv.onclick = () => {
-  const p = document.getElementById('advPanel');
-  const hidden = p.style.display === 'none';
-  p.style.display = hidden ? 'block' : 'none';
-  adv.textContent = (hidden ? '' : '') + ' Enterprise inputs 6–11 + engine tuning (auto-filled — review & expand)';
-};
-
-function splitList(s){ return s.split(/[\n,]/).map(x=>x.trim()).filter(Boolean); }
-
-// ---- Auto-Detect: fetch the submitted URL/brand and fill ALL fields ----
-const probeBtn=document.getElementById('probeBtn');
-const probeStatus=document.getElementById('probeStatus');
-function setProbeStatus(html, ok){
-  probeStatus.innerHTML=html;
-  probeStatus.style.display='block';
-  probeStatus.style.color = ok ? 'var(--m3-tertiary)' : 'var(--m3-error)';
-}
-function fillField(name, value){
-  const el=document.querySelector('[name="'+name+'"]');
-  if(!el) return false;
-  const type=(el.getAttribute('type')||'text').toLowerCase();
-  const tag=el.tagName.toUpperCase();
-  if(type==='checkbox'){
-    if(value){ el.checked=true; }
-  } else if(tag==='SELECT'){
-    if([].slice.call(el.options).some(o=>o.value===String(value))){ el.value=String(value); }
-  } else if(type==='number'){
-    if(value!=null && value!==''){ el.value=String(value); }
-  } else {
-    el.value = value==null ? '' : String(value);
-  }
-  // open the advanced panel whenever an advanced-only field gets filled
-  const core=['target_brand','industry_topics','competitor_entities','crawl_depth','locality'];
-  if(core.indexOf(name)<0){
-    const p=document.getElementById('advPanel');
-    if(p && p.style.display==='none'){
-      p.style.display='block';
-      document.getElementById('advToggle').textContent=' Enterprise inputs 6–11 + engine tuning (auto-filled — review & expand)';
-    }
-  }
-  el.dispatchEvent(new Event('change',{bubbles:true}));
-  return true;
-}
-async function runProbe(){
-  const input=document.querySelector('[name="target_brand"]').value.trim();
-  if(!input){ setProbeStatus('Enter a brand or URL first.', false); return; }
-  probeBtn.disabled=true; probeBtn.textContent='⏳ Deep-researching…';
-  setProbeStatus(' <b>Stage 1/4</b> fetching live homepage + robots / sitemap / about / products…', true);
-  const stages=document.getElementById('probeStages'); stages.style.display='block';
-  stages.innerHTML='<div class="skel" style="height:14px; margin:4px 0"></div><div class="skel" style="height:14px; margin:4px 0"></div>';
-  const stageTimer=setInterval(()=>{ stages.innerHTML+=''; }, 1000);
-  try{
-    const resp=await fetch('/api/probe',{method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({query:input})});
-    const d=await resp.json();
-    clearInterval(stageTimer); stages.style.display='none';
-    if(d.error){ setProbeStatus('Detect failed: '+d.error, false); probeBtn.disabled=false; probeBtn.textContent='Auto-Detect Deep Research'; return; }
-    // Fill EVERY returned field that has a matching form element.
-    const known=['target_brand','industry_topics','competitor_entities','crawl_depth',
-      'locality','harvester','prefer_searxng','searxng_base_url','auto_threshold',
-      'high_relevance_threshold','search_intent','spacy_model','embedding_model',
-      'engine_matrix','entity_weighting','ontology_aliases','query_templates',
-      'serp_footprints','content_feeds','corpus_files','corpus_dir','chunk_tokens',
-      'chunk_overlap_tokens','target_entity_density','top_k_retrieval',
-      'synthetic_query_count','ollama_base_url','ollama_model'];
-    let filled=[], skipped=[];
-    for(const key of Object.keys(d)){
-      if(key.indexOf('_')===0) continue;
-      if(known.indexOf(key)<0) continue;
-      if(fillField(key, d[key])) filled.push(key); else skipped.push(key);
-    }
-    const detested = {brand:d.target_brand,
-      topics:(d.industry_topics||'').split('\n').filter(Boolean).length,
-      comps:(d.competitor_entities||'').split('\n').filter(Boolean).length,
-      locality:d.locality||'auto'};
-    try{
-      document.getElementById('hsTopics').textContent=detested.topics||'—';
-      document.getElementById('hsComps').textContent=detested.comps||'—';
-      document.getElementById('hsDepth').textContent=d.crawl_depth||'—';
-      document.getElementById('hsLocality').textContent=detested.locality||'—';
-    }catch(e){}
-    const badge=document.getElementById('fb-brand'); if(badge) badge.classList.add('show');
-    let note='';
-    if(d._meta){ const m=d._meta; note=' — source: '+(m.title||m.domain||'web')+' · '+(m.note||''); }
-    if(d._meta && d._meta.fields_filled){ note+=' · verified fields: '+d._meta.fields_filled.length; }
-    const missing = ['corpus_dir','corpus_files'].filter(k=>{
-      const el=document.querySelector('[name="'+k+'"]'); return el && (!el.value||!el.value.trim());
-    });
-    let msg=' <b>Deep research complete.</b> Brand "'+detested.brand+'" with '+detested.topics+' live topics &amp; '+
-      detested.comps+' verified competitors (locality '+detested.locality+'). <b>'+filled.length+'/'+known.length+' enterprise fields auto-filled</b> from real-time evidence.'+note;
-    if(missing.length) msg+=' · <b>Add manually:</b> '+missing.join(', ')+' (internal paths only — undetectable from the web)';
-    setProbeStatus(msg, true);
-    toast(' Deep research filled '+filled.length+' fields with verified live data.', 'ok');
-  }catch(err){ setProbeStatus('Detect error: '+err, false); }
-  probeBtn.disabled=false; probeBtn.textContent='Auto-Detect Deep Research';
-}
-probeBtn.addEventListener('click', runProbe);
-document.querySelector('[name="target_brand"]').addEventListener('keydown',(e)=>{ if(e.key==='Enter'){ e.preventDefault(); runProbe(); } });
-
-let pollTimer=null, startTs=0, tickTimer=null;
-function fmt(sec){ const m=String(Math.floor(sec/60)).padStart(2,'0'); const s=String(sec%60).padStart(2,'0'); return m+':'+s; }
-
-document.getElementById('auditForm').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const form = e.target, fd = new FormData(form);
-  const brand = fd.get('target_brand').trim();
-  const topics = splitList(fd.get('industry_topics'));
-  const comps = splitList(fd.get('competitor_entities'));
-  if(!brand){ alert('Brand name required'); return; }
-  if(!topics.length){ alert('At least one topic'); return; }
-  if(!comps.length){ alert('At least one competitor'); return; }
-
-  const btn=document.getElementById('runBtn');
-  btn.disabled=true;
-  const outBtn=document.getElementById('outputsBtn'); if(outBtn) outBtn.style.display='none';
-  const consoleEl=document.getElementById('console');
-  const statusEl=document.getElementById('status');
-  const barwrap=document.getElementById('barwrap');
-  consoleEl.style.display='block'; consoleEl.innerHTML='';
-  barwrap.style.display='block';
-  statusEl.textContent='Queued — starting full 10-engine live audit…';
-  toast(' Full audit started — 10 micro-engines running locally.');
-  startTs=Date.now();
-  document.getElementById('barfill').style.width='4%';
-  const pctEl=document.getElementById('pct'); if(pctEl) pctEl.textContent='4%';
-  document.getElementById('stage').textContent='Initializing…';
-  tickTimer=setInterval(()=>{ document.getElementById('timer').textContent=fmt(Math.floor((Date.now()-startTs)/1000)); },1000);
-
-  const body=new URLSearchParams();
-  for(const [k,v] of fd.entries()) body.append(k,v);
-  let jobId=null;
-  try {
-    const resp=await fetch('/run',{method:'POST',body});
-    const data=await resp.json();
-    if(data.error){ statusEl.innerHTML='<span class="err">'+data.error+'</span>'; btn.disabled=false; return; }
-    jobId=data.job;
-    poll(jobId);
-  } catch(err){ statusEl.innerHTML='<span class="err">Request failed: '+err+'</span>'; btn.disabled=false; }
-});
-
-function poll(jobId){
-  lastJob=jobId;
-  fetch('/status/'+jobId).then(r=>r.json()).then(d=>{
-    const c=document.getElementById('console');
-    if(d.logs){ c.innerHTML = d.logs.slice(-300).map(escLog).join('<br>'); }
-    c.scrollTop=c.scrollHeight;
-    if(typeof d.progress==='number'){ document.getElementById('barfill').style.width=Math.max(4,d.progress)+'%'; const p=document.getElementById('pct'); if(p) p.textContent=d.progress+'%'; }
-    if(d.stage) document.getElementById('stage').textContent=d.stage;
-    if(d.status==='done'){ finish(jobId); return; }
-    if(d.status==='error'){ document.getElementById('status').innerHTML='<span class="err">Error: '+d.error+'</span>'; toast('Audit failed: '+d.error,'bad'); stopTimers(); document.getElementById('runBtn').disabled=false; return; }
-    document.getElementById('status').textContent='Running 10-engine audit… ('+d.progress+'%)';
-    pollTimer=setTimeout(()=>poll(jobId), 1000);
-  }).catch(()=>{ pollTimer=setTimeout(()=>poll(jobId), 1500); });
-}
-function escLog(s){
-  s=String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
-  if(/error|fail/i.test(s)) return '<span style="color:var(--m3-error)">'+s+'</span>';
-  if(/complete|verified|complete\.|done/i.test(s)) return '<span style="color:var(--m3-tertiary)">'+s+'</span>';
-  return s;
-}
-
-function stopTimers(){ if(pollTimer) clearTimeout(pollTimer); if(tickTimer) clearInterval(tickTimer); }
-
-function finish(jobId){
-  lastJob=jobId;
-  stopTimers();
-  document.getElementById('barfill').style.width='100%';
-  const p=document.getElementById('pct'); if(p) p.textContent='100%';
-  document.getElementById('stage').textContent='Complete — 10/10 engines';
-  document.getElementById('status').textContent='Audit complete — deep analysis ready.';
-  document.getElementById('runBtn').disabled=false;
-  const outBtn=document.getElementById('outputsBtn'); if(outBtn){ outBtn.style.display=''; outBtn.onclick=()=>loadOutputs(jobId); }
-  toast(' Audit complete — opening in-depth 10-engine analysis.', 'ok');
-  document.getElementById('page-inputs').classList.remove('active');
-  loadFeatures(jobId);
-}
-
-function setStep(id, state){
-  const el=document.getElementById(id);
-  if(!el) return;
-  el.classList.remove('active','done');
-  if(state) el.classList.add(state);
-}
-
-function loadFeatures(jobId, fromTab){
-  lastJob=jobId;
-  const el=document.getElementById('page-features');
-  el.innerHTML='<div class="card"><div class="skel" style="height:22px"></div><div class="skel" style="height:14px;margin-top:10px"></div><div class="skel" style="height:14px;margin-top:10px"></div><p class="hint">Synthesizing 10-engine deep analysis — methodology, per-engine evidence, verification…</p></div>';
-  setStep('step1','done'); setStep('step2','active'); setStep('step3','');
-  if(!fromTab){ document.getElementById('page-inputs').classList.remove('active'); document.getElementById('page-outputs').classList.remove('active'); }
-  el.classList.add('active');
-  fetch('/page/analysis/'+jobId).then(r=>r.text()).then(h=>{
-    el.innerHTML = h + '<div class="nav-btns"><button class="m3-btn" onclick="loadOutputs(\''+jobId+'\')">Show Outputs — verified report →</button><button class="m3-btn outlined" onclick="goStep(\'inputs\')">← Back to Inputs</button></div>';
-    window.scrollTo({top:0, behavior:'smooth'});
-  }).catch(()=>{ el.innerHTML='<div class="card err">Failed to load analysis.</div>'; });
-}
-
-function loadOutputs(jobId, fromTab){
-  lastJob=jobId;
-  const el=document.getElementById('page-outputs');
-  el.innerHTML='<div class="card"><div class="skel" style="height:22px"></div><div class="skel" style="height:14px;margin-top:10px"></div><p class="hint">Compiling verified outputs — KPIs, proximity, citation gaps, off-page targets, downloads…</p></div>';
-  setStep('step1','done'); setStep('step2','done'); setStep('step3','active');
-  if(!fromTab){ document.getElementById('page-features').classList.remove('active'); }
-  el.classList.add('active');
-  fetch('/page/outputs/'+jobId).then(r=>r.text()).then(h=>{
-    el.innerHTML = h + '<div class="nav-btns"><button class="m3-btn outlined" onclick="backToFeatures()">← Back to Analysis</button><button class="m3-btn tonal" onclick="goStep(\'inputs\')">＋ New Audit</button></div>';
-    window.scrollTo({top:0, behavior:'smooth'});
-    toast(' Outputs ready — verified competitive report below.', 'ok');
-  }).catch(()=>{ el.innerHTML='<div class="card err">Failed to load outputs.</div>'; });
-}
-
-function backToFeatures(){
-  setStep('step3','');
-  document.getElementById('page-outputs').classList.remove('active');
-  setStep('step2','active');
-  document.getElementById('page-features').classList.add('active');
-  window.scrollTo(0,0);
-}
-</script>
-</div></body></html>
-"""
 
 
 # ---------------------------------------------------------------------------
@@ -989,11 +381,11 @@ def _start_run(profile: dict) -> str:
     with JOBS_LOCK:
         JOBS[job_id] = {
             "status": "queued", "logs": [], "progress": 2,
-            "stage": "Queued", "dir": job_dir, "error": "",
+            "stage": "Queued", "dir": job_dir, "error": "", "profile": profile,
         }
     if _USE_JOB_STORE:
         try:
-            _jobs_store.create(job_id, job_dir)
+            _jobs_store.create(job_id, job_dir, profile)
         except Exception:
             pass
     _POOL.submit(_worker, job_id, cfg)
@@ -1062,34 +454,239 @@ tr[data-page-hidden="1"]{display:none}
 """
 
 
-def _page(title: str, body: str) -> str:
+_NAV_ITEMS = [
+    ("/", "audit", "Audit"),
+    ("/jobs", "jobs", "Jobs"),
+    ("/history", "history", "History &amp; Trends"),
+    ("/schedules", "schedules", "Schedules"),
+    ("/settings", "settings", "Settings"),
+]
+
+_SHELL_CSS = """
+.skip-link{position:absolute;left:-9999px;top:0;z-index:200;background:var(--m3-primary);
+  color:var(--m3-on-primary);padding:12px 18px;border-radius:0 0 12px 0;font-weight:700}
+.skip-link:focus{left:0}
+.shell-bar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  padding:12px 24px;background:var(--m3-surface-container);border-bottom:1px solid var(--m3-outline-variant)}
+.shell-brand{font-weight:800;font-size:16px;color:var(--m3-on-surface);text-decoration:none;display:flex;align-items:center;gap:10px}
+.shell-logo{width:34px;height:34px;border-radius:11px;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,var(--m3-primary),var(--m3-tertiary));color:var(--m3-on-primary);font-size:13px}
+.shell-nav{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.shell-nav a{padding:8px 14px;border-radius:99px;text-decoration:none;font-weight:700;font-size:13px;
+  color:var(--m3-on-surface-variant);min-height:24px;display:inline-flex;align-items:center}
+.shell-nav a:hover{background:color-mix(in srgb,var(--m3-primary) 10%,transparent);color:var(--m3-on-surface)}
+.shell-nav a[aria-current="page"]{background:var(--m3-secondary-container);color:var(--m3-on-secondary-container)}
+.shell-tool{background:var(--m3-surface-container-high);color:var(--m3-on-surface);border:1px solid var(--m3-outline-variant);
+  border-radius:99px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer;font-family:var(--m3-font);min-height:24px}
+.shell-wrap{max-width:1280px;margin:0 auto;padding:26px 24px 56px}
+.shell-wrap:focus{outline:none}
+.shell-footer{color:var(--m3-on-surface-variant);font-size:12.5px;border-top:1px solid var(--m3-outline-variant);
+  margin-top:36px;padding-top:16px;line-height:1.7}
+.shell-footer a,.footer a{text-decoration:underline}
+.job-actions{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}
+.job-actions a,.job-actions button{background:var(--m3-surface-container-high);color:var(--m3-on-surface);
+  border:1px solid var(--m3-outline-variant);border-radius:99px;padding:4px 12px;font-size:12px;
+  font-weight:700;cursor:pointer;text-decoration:none;font-family:var(--m3-font);min-height:24px;
+  display:inline-flex;align-items:center;white-space:nowrap;transform:none;filter:none}
+.job-actions a:hover,.job-actions button:hover{border-color:var(--m3-primary);color:var(--m3-primary);
+  text-decoration:none;transform:none;filter:none}
+.job-actions button.danger{color:var(--m3-error)}
+.mini-bar{width:90px;height:8px;background:var(--m3-surface-container-high);border-radius:99px;
+  overflow:hidden;display:inline-block;vertical-align:middle}
+.mini-bar i{display:block;height:100%;background:var(--m3-primary);border-radius:99px}
+.log-tail{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;
+  color:var(--m3-on-surface-variant);max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.job-status{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;letter-spacing:.5px;
+  padding:3px 10px;border-radius:99px;border:1px solid var(--m3-outline-variant);
+  color:var(--m3-on-surface-variant);text-transform:uppercase}
+.job-status.running{border-color:var(--m3-primary);color:var(--m3-primary)}
+.job-status.done{border-color:var(--m3-tertiary);color:var(--m3-on-tertiary-container)}
+.job-status.error,.job-status.cancelled{border-color:var(--m3-error);color:var(--m3-on-error-container)}
+.m3-table thead th{position:sticky;top:0}
+.status-tag{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.6px;padding:2px 8px;
+  border-radius:99px;border:1px solid currentColor;white-space:nowrap}
+.status-improved{color:var(--m3-on-tertiary-container)}.status-worsened{color:var(--m3-on-error-container)}
+.gen-stamp{font-size:12px;color:var(--m3-on-surface-variant);font-variant-numeric:tabular-nums}
+.spark{display:inline-block;vertical-align:middle;width:96px;height:22px}
+.spark polyline{fill:none;stroke:var(--m3-primary);stroke-width:1.5}
+.spark .base{stroke:var(--m3-outline-variant);stroke-width:1}
+.empty-state{border:1px dashed var(--m3-outline-variant);border-radius:var(--m3-shape-l);
+  background:var(--m3-surface-container-low);padding:30px;text-align:center;margin:18px 0}
+.empty-state h2{margin:0 0 8px;font-size:20px}.empty-state p{color:var(--m3-on-surface-variant);
+  font-size:14px;max-width:640px;margin:0 auto 16px;line-height:1.65}
+.empty-state .empty-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.empty-state .sample{margin-top:18px;text-align:left;max-width:760px;margin-inline:auto;background:var(--m3-surface-container);
+  border:1px solid var(--m3-outline-variant);border-radius:var(--m3-shape-m);padding:14px 16px;font-size:13px;
+  color:var(--m3-on-surface-variant)}
+"""
+
+_SHELL_SCRIPT = """
+(function(){
+  var l={};try{l=localStorage}catch(e){}
+  var t=l.getItem('sovra-theme')||((window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark');
+  document.body.classList.toggle('light',t==='light');document.body.setAttribute('data-theme',t);
+  document.documentElement.style.colorScheme=t==='light'?'light':'dark';
+  var mt=document.getElementById('metaTheme');if(mt)mt.setAttribute('content',t==='light'?'#F3EDF7':'#141218');
+  var d=l.getItem('sovra-density')||'comfortable';document.body.classList.toggle('dense',d==='compact');
+  var tb=document.getElementById('shellTheme'),db=document.getElementById('shellDensity');
+  if(tb)tb.textContent=t==='light'?'Light':'Dark';
+  if(db)db.textContent=d==='compact'?'Comfortable':'Compact';
+  if(tb)tb.onclick=function(){var n=document.body.classList.contains('light')?'dark':'light';
+    try{l.setItem('sovra-theme',n)}catch(e){}
+    location.reload();};
+  if(db)db.onclick=function(){var n=document.body.classList.contains('dense')?'comfortable':'compact';
+    try{l.setItem('sovra-density',n)}catch(e){}location.reload();};
+})();
+"""
+
+
+def _page(title: str, body: str, active: str = "") -> str:
+    """One shell for every secondary page: same nav, theme, density, footer."""
+    cur = ' aria-current="page"'
+    links = "".join(
+        f'<a href="{href}" data-nav="{key}"{cur if key == active else ""}>{label}</a>'
+        for href, key, label in _NAV_ITEMS
+    )
     return f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{title} — RAG-EVDA</title><style>{_PAGE_CSS}</style></head>
-<body><div class="wrap">
-<nav class="topnav"><a href="/"> Audit</a>
-<a href="/history"> History &amp; Trends</a>
-<a href="/schedules">⏱ Schedules</a></nav>
-{body}</div></body></html>"""
+<meta name="theme-color" content="#141218" id="metaTheme">
+<title>{_html_escape(title)} — SOVRA</title><style>{_PAGE_CSS}{_SHELL_CSS}</style></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="shell-bar">
+  <a class="shell-brand" href="/"><span class="shell-logo" aria-hidden="true">SV</span>SOVRA</a>
+  <nav class="shell-nav" aria-label="Primary">{links}</nav>
+  <button class="shell-tool" id="shellDensity" type="button" title="Toggle compact / comfortable density">Density</button>
+  <button class="shell-tool" id="shellTheme" type="button" title="Toggle dark / light">Theme</button>
+</div>
+<div class="shell-wrap" id="main" tabindex="-1">
+{body}
+<div class="shell-footer">SOVRA 3.0.0 · local, zero-cost, fully auditable ·
+  <a href="/jobs">Jobs</a> · <a href="/history">History</a> · <a href="/schedules">Schedules</a> · <a href="/settings">Settings</a></div>
+</div>
+<script>{_SHELL_SCRIPT}</script>
+</body></html>"""
+
+
+def _sparkline(values) -> str:
+    vals = [float(v) for v in values if isinstance(v, (int, float))]
+    if len(vals) < 2:
+        return ""
+    lo, hi = min(vals), max(vals)
+    span = (hi - lo) or 1.0
+    pts = " ".join(f"{i * 95 / (len(vals) - 1):.1f},{20 - (v - lo) / span * 18:.1f}" for i, v in enumerate(vals))
+    return (f'<svg class="spark" viewBox="0 0 96 22" role="img" aria-label="Trend: {lo:.1f} to {hi:.1f}">'
+            f'<line class="base" x1="0" y1="21" x2="96" y2="21"/>'
+            f'<polyline points="{pts}"/></svg>')
+
+
+def _read_index(boot=None) -> str | Response:
+    """Single source of truth: web_templates/index.html. No embedded fallback."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web_templates", "index.html")
+    if not os.path.exists(path):
+        return Response("index.html template is missing", status=500, mimetype="text/plain")
+    with open(path, encoding="utf-8") as fh:
+        html = fh.read()
+    if "__M3_STYLE__" not in html:
+        return Response("index.html template is missing __M3_STYLE__", status=500, mimetype="text/plain")
+    html = html.replace("__M3_STYLE__", WEB_STYLE)
+    if boot is not None:
+        html = html.replace("window.__SOVRA_BOOT__=null;",
+                            "window.__SOVRA_BOOT__=" + json.dumps(str(boot)) + ";")
+    return html
+
+
+_SETTINGS_FILE = os.path.join(WEB_OUTPUT, "ui_settings.json")
+_SETTINGS_DEFAULTS = {
+    "searxng_base_url": "", "ollama_base_url": "", "slack_webhook": "",
+    "api_key": "", "gsc_credentials": "", "ga4_property": "", "tenant": "default",
+    "rate_limit_per_min": 60,
+}
+
+
+def load_settings() -> dict:
+    out = dict(_SETTINGS_DEFAULTS)
+    try:
+        if os.path.exists(_SETTINGS_FILE):
+            with open(_SETTINGS_FILE, encoding="utf-8") as fh:
+                out.update(json.load(fh) or {})
+    except Exception:  # noqa: BLE001
+        pass
+    return out
+
+
+def save_settings(values: dict) -> None:
+    current = load_settings()
+    for key in _SETTINGS_DEFAULTS:
+        if key in values:
+            current[key] = values[key]
+    os.makedirs(os.path.dirname(_SETTINGS_FILE), exist_ok=True)
+    with open(_SETTINGS_FILE, "w", encoding="utf-8") as fh:
+        json.dump(current, fh, indent=2)
+
+
+def _notify_slack(job_id: str, status: str) -> None:
+    hook = (load_settings().get("slack_webhook") or "").strip()
+    if not hook.startswith("https://"):
+        return
+    try:
+        from urllib.request import Request, urlopen
+        payload = json.dumps({"text": f"SOVRA audit {job_id}: {status} — /jobs/{job_id}"}).encode()
+        urlopen(Request(hook, data=payload, headers={"Content-Type": "application/json"}), timeout=5)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("slack notification failed: %s", exc)
+
+
+_PENDING_DELETES: Dict[str, object] = {}
+_LAST_PERSIST: Dict[str, float] = {}
+
+
+def _persist_snapshot(job_id: str, snap: Dict, force: bool = False) -> None:
+    if not _USE_JOB_STORE:
+        return
+    now = time.time()
+    if not force and now - _LAST_PERSIST.get(job_id, 0) < 5:
+        return
+    _LAST_PERSIST[job_id] = now
+    try:
+        _jobs_store.update(job_id, status=snap["status"], progress=snap["progress"],
+                           stage=snap["stage"], error=snap.get("error", ""))
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def render_history_page(brand: str = None, old_id: str = None, new_id: str = None) -> str:
     runs = load_runs()
     if not runs:
-        return _page("History & Trends",
-            "<p class='muted'>No audit runs recorded yet. Run an audit first — "
-            "every run is stored under <code>web_output/jobs</code> and appears "
-            "here automatically.</p>")
+        return _page("History & Trends", """
+        <div class="empty-state">
+          <h2>No audit runs recorded yet</h2>
+          <p>Once you run an audit, every run lands here with per-topic SoV,
+          invisibility, drift and a per-run verdict you can compare over time.
+          Start with the offline demo — 30 seconds, zero network.</p>
+          <div class="empty-actions">
+            <form method="post" action="/demo-run"><button class="m3-btn" type="submit">Run the offline demo</button></form>
+            <a class="m3-btn outlined" href="/demo">See a sample audit</a>
+            <a class="m3-btn outlined" href="/">Run a real audit</a>
+          </div>
+          <div class="sample"><b>Sample you will get:</b> target brand, 11 audited inputs,
+          a CRITICAL / WATCH / STRENGTH verdict, per-topic proximity and SoV tables,
+          citation ledger, prioritized actions, and a dashboard with every source
+          traceable to URL + hash + latency.</div>
+        </div>""", "history")
     blist = brands(runs)
     if not brand or brand not in blist:
         brand = blist[0]
     br = runs_for_brand(runs, brand)
     latest = br[-1]
     chart = trend_chart(br, "both")
+    spark = _sparkline([r.composite_sov for r in br])
     rows = "".join(
         f"<tr><td>{r.generated_at.strftime('%Y-%m-%d %H:%M')}</td><td>{r.doc_count}</td>"
-        f"<td>{r.composite_sov}%</td><td>{r.rag_invisibility_index}%</td>"
-        f"<td><a href='/files/{r.job_id}/dashboard.html' target='_blank'>view</a></td></tr>"
+        f"<td class='num'>{r.composite_sov}%</td><td class='num'>{r.rag_invisibility_index}%</td>"
+        f"<td>{spark if r is br[-1] else ''}</td>"
+        f"<td><a href='/jobs/{r.job_id}'>open report</a> · "
+        f"<a href='/files/{r.job_id}/dashboard.html' target='_blank'>dashboard</a></td></tr>"
         for r in br
     )
     diff_html = ""
@@ -1099,21 +696,25 @@ def render_history_page(brand: str = None, old_id: str = None, new_id: str = Non
         if old and new:
             drows = ""
             for d in diff_runs(new, old):
-                cls = "row-good" if d["improved"] else ("row-bad" if d["worsened"] else "")
+                label = ("IMPROVED" if d["improved"] else
+                         ("WORSENED" if d["worsened"] else "FLAT"))
+                cls = "status-improved" if d["improved"] else ("status-worsened" if d["worsened"] else "")
                 drows += (
-                    f"<tr class='{cls}'><td>{d['topic']}</td>"
-                    f"<td>{d['inv_old']}→{d['inv_new']} ({d['inv_delta']:+})</td>"
-                    f"<td>{d['sov_old']}→{d['sov_new']} ({d['sov_delta']:+})</td>"
-                    f"<td>{d['relevant_new']}</td></tr>"
+                    f"<tr><td>{d['topic']}</td>"
+                    f"<td class='num'>{d['inv_old']}→{d['inv_new']} ({d['inv_delta']:+})</td>"
+                    f"<td class='num'>{d['sov_old']}→{d['sov_new']} ({d['sov_delta']:+})</td>"
+                    f"<td class='num'>{d['relevant_new']}</td>"
+                    f"<td><span class='status-tag {cls}'>{label}</span></td></tr>"
                 )
             diff_html = (
                 f"<h2>Diff: {old.label} → {new.label}</h2>"
-                "<table><thead><tr><th>Topic</th><th>Invisibility % (old→new)</th>"
-                "<th>Share of Voice % (old→new)</th><th>Relevant docs (new)</th></tr></thead>"
-                f"<tbody>{drows}</tbody></table>"
-                "<div class='footer'>Green = improved (lower invisibility / higher SoV). "
-                "Red = worsened. Deltas are computed from the real per-topic metrics of "
-                "each run.</div>"
+                "<div class='m3-table-wrap'><table class='m3-table'><thead><tr><th scope='col'>Topic</th>"
+                "<th scope='col'>Invisibility % (old→new)</th>"
+                "<th scope='col'>Share of Voice % (old→new)</th><th scope='col'>Relevant docs (new)</th>"
+                "<th scope='col'>Status</th></tr></thead>"
+                f"<tbody>{drows}</tbody></table></div>"
+                "<div class='footer'>Status is written in words as well as colour. "
+                "Deltas are computed from the real per-topic metrics of each run.</div>"
             )
     brand_opts = "".join(
         f"<option value='{b}' {'selected' if b == brand else ''}>{b}</option>" for b in blist)
@@ -1123,7 +724,7 @@ def render_history_page(brand: str = None, old_id: str = None, new_id: str = Non
     body = f"""
     <form method="get" class="inline">
       <label>Brand:</label>
-      <select name="brand" onchange="this.form.submit()">{brand_opts}</select>
+      <select name="brand" aria-label="Brand to show" onchange="this.form.submit()">{brand_opts}</select>
     </form>
     <div class="kpis">
       <div class="kpi"><div class="v" style="color:var(--m3-tertiary)">{latest.composite_sov}%</div>
@@ -1137,20 +738,23 @@ def render_history_page(brand: str = None, old_id: str = None, new_id: str = Non
       <div class="footer">Each point is one real live audit. Re-run (or schedule) the
       same brand+topics to extend the timeline.</div></section>
     <section><h2>All runs for {brand}</h2>
-      <table><thead><tr><th>When</th><th>Docs</th><th>SoV %</th>
-      <th>Invisibility %</th><th>Report</th></tr></thead><tbody>{rows}</tbody></table></section>
+      <p class="gen-stamp">Latest audit generated <b>{latest.generated_at.strftime('%Y-%m-%d %H:%M UTC')}</b> · {len(br)} runs tracked.</p>
+      <div class="m3-table-wrap"><table class="m3-table"><thead><tr><th scope='col'>When</th><th scope='col'>Docs</th><th scope='col'>SoV %</th>
+      <th scope='col'>Invisibility %</th><th scope='col'>Trend (SoV)</th><th scope='col'>Report</th></tr></thead><tbody>{rows}</tbody></table></div></section>
     <section><h2>Compare two runs (per-topic diff)</h2>
       <form method="get" class="inline">
         <input type="hidden" name="brand" value="{brand}">
-        <select name="old_id">{run_opts}</select>
+        <label for="cmp-old">From:</label>
+        <select id="cmp-old" name="old_id" aria-label="Baseline audit run">{run_opts}</select>
         <span>→</span>
-        <select name="new_id">{run_opts}</select>
+        <label for="cmp-new">To:</label>
+        <select id="cmp-new" name="new_id" aria-label="Comparison audit run">{run_opts}</select>
         <button>Compare</button>
       </form>
       {diff_html}
     </section>
     """
-    return _page("History & Trends", body)
+    return _page("History & Trends", body, "history")
 
 
 def render_schedules_page() -> str:
@@ -1158,64 +762,74 @@ def render_schedules_page() -> str:
     items = ""
     for s in scheds:
         nr = s.next_run()
+        state = "ENABLED" if s.enabled else "PAUSED"
+        state_cls = "status-strength" if s.enabled else ""
         items += (
-            f"<tr><td>{s.name}</td><td>{s.brand}</td><td>{s.interval_minutes} min</td>"
-            f"<td>{'on' if s.enabled else 'off'}</td><td>{s.last_run or 'never'}</td>"
+            f"<tr><td>{_html_escape(s.name)}</td><td>{_html_escape(s.brand)}</td>"
+            f"<td class='num'>{s.interval_minutes} min</td>"
+            f"<td><span class='status-tag {state_cls}'>{state}</span></td>"
+            f"<td>{s.last_run or 'never'}</td>"
             f"<td>{nr.strftime('%Y-%m-%d %H:%M') if nr else '-'}</td>"
-            f"<td><a href='/schedules?delete={s.id}'>delete</a></td></tr>"
+            f"<td><button type='button' class='job-actions danger' data-delete-id='{s.id}'"
+            f" aria-label='Delete schedule {_html_escape(s.name)}'>Delete</button>"
+            f"<noscript><a href='/schedules?delete={s.id}'>delete</a></noscript></td></tr>"
         )
     if not items:
-        items = "<tr><td colspan='7' class='muted'>No schedules yet.</td></tr>"
+        items = ("<tr><td colspan='7' class='muted'>No schedules yet. Create one below "
+                 "to monitor a brand automatically.</td></tr>")
     body = f"""
     <section><h2>Active repeating audits</h2>
-      <table><thead><tr><th>Name</th><th>Brand</th><th>Interval</th><th>State</th>
-      <th>Last run</th><th>Next run</th><th></th></tr></thead><tbody>{items}</tbody></table>
+      <div class="m3-table-wrap"><table class="m3-table"><thead><tr><th scope='col'>Name</th><th scope='col'>Brand</th>
+      <th scope='col'>Interval</th><th scope='col'>State</th>
+      <th scope='col'>Last run</th><th scope='col'>Next run</th><th scope='col'>Actions</th></tr></thead><tbody>{items}</tbody></table></div>
       <div class="footer">The scheduler fires due profiles in the background (every 20s
       check). Each fire runs a full live audit and writes a normal report, so it shows
-      up in <a href="/history" style="color:#7fb4ff">History &amp; Trends</a> automatically.</div>
+      up in <a href="/history">History &amp; Trends</a> automatically. Deletions ask for
+      confirmation and can be undone for 10 seconds.</div>
     </section>
     <section><h2>New repeating audit</h2>
       <form method="post" action="/schedules" class="card">
-        <div class="inline"><div><label>Name</label><br>
-          <input name="name" placeholder="Weekly brand visibility check" style="min-width:200px"></div>
-          <div><label>Target brand</label><br>
-          <input name="target_brand" required style="min-width:200px"></div></div>
-        <div><label>Industry topics (one per line or comma-separated)</label><br>
-          <textarea name="industry_topics" required></textarea></div>
-        <div><label>Competitors (one per line or comma-separated)</label><br>
-          <textarea name="competitor_entities" required></textarea></div>
+        <div class="inline"><div><label for="sch-name">Name</label><br>
+          <input id="sch-name" name="name" placeholder="Weekly brand visibility check" style="min-width:200px"></div>
+          <div><label for="sch-brand">Target brand</label><br>
+          <input id="sch-brand" name="target_brand" required style="min-width:200px"></div></div>
+        <div><label for="sch-topics">Industry topics (one per line or comma-separated)</label><br>
+          <textarea id="sch-topics" name="industry_topics" required></textarea></div>
+        <div><label for="sch-comps">Competitors (one per line or comma-separated)</label><br>
+          <textarea id="sch-comps" name="competitor_entities" required></textarea></div>
         <div class="inline">
-          <div><label>Repeat every</label><br>
-            <input type="number" name="interval_value" value="6" min="1" style="width:80px">
-            <select name="interval_unit"><option value="min">minutes</option>
+          <div><label for="sch-interval">Repeat every</label><br>
+            <input id="sch-interval" type="number" name="interval_value" value="6" min="1" style="width:80px">
+            <label for="sch-unit" class="sr-only">Interval unit</label>
+            <select id="sch-unit" name="interval_unit"><option value="min">minutes</option>
             <option value="hour" selected>hours</option>
             <option value="day">days</option></select></div>
-          <div><label>Crawl depth</label><br>
-            <input name="crawl_depth" value="50" style="width:80px"></div>
-          <div><label>Locality</label><br>
-            <input name="locality" value="US" style="width:80px"></div>
-          <div><label>Max pages (0 = unlimited)</label><br>
-            <input type="number" name="max_pages" value="200" min="0" style="width:90px"></div>
-          <div><label>Max queries (0 = unlimited)</label><br>
-            <input type="number" name="max_search_queries" value="120" min="0" style="width:90px"></div>
+          <div><label for="sch-depth">Crawl depth</label><br>
+            <input id="sch-depth" name="crawl_depth" value="50" style="width:80px"></div>
+          <div><label for="sch-loc">Locality</label><br>
+            <input id="sch-loc" name="locality" value="US" style="width:80px"></div>
+          <div><label for="sch-pages">Max pages (0 = unlimited)</label><br>
+            <input id="sch-pages" type="number" name="max_pages" value="200" min="0" style="width:90px"></div>
+          <div><label for="sch-queries">Max queries (0 = unlimited)</label><br>
+            <input id="sch-queries" type="number" name="max_search_queries" value="120" min="0" style="width:90px"></div>
         </div>
         <div class="inline">
-          <div><label>SearXNG base URL</label><br>
-            <input name="searxng_base_url" placeholder="http://localhost:8080" style="min-width:200px"></div>
-          <div><label>Local corpus dir</label><br>
-            <input name="corpus_dir" placeholder="./corpus/ground-truth" style="min-width:180px"></div>
+          <div><label for="sch-sxng">SearXNG base URL</label><br>
+            <input id="sch-sxng" name="searxng_base_url" placeholder="http://localhost:8080" style="min-width:200px"></div>
+          <div><label for="sch-corpus">Local corpus dir</label><br>
+            <input id="sch-corpus" name="corpus_dir" placeholder="./corpus/ground-truth" style="min-width:180px"></div>
         </div>
         <div class="inline">
-          <label style="display:flex;gap:6px;align-items:center;color:#c7d0e6">
+          <label style="display:flex;gap:6px;align-items:center;color:var(--m3-on-surface-variant)">
             <input type="checkbox" name="prefer_searxng"> Prefer SearXNG (if URL set)</label>
-          <label style="display:flex;gap:6px;align-items:center;color:#c7d0e6">
+          <label style="display:flex;gap:6px;align-items:center;color:var(--m3-on-surface-variant)">
             <input type="checkbox" name="auto_threshold" checked> Auto-calibrate thresholds</label>
         </div>
         <button>Save schedule</button>
       </form>
     </section>
     """
-    return _page("Schedules", body)
+    return _page("Schedules", body, "schedules")
 
 
 def create_app() -> Flask:
@@ -1238,7 +852,7 @@ def create_app() -> Flask:
         Render / K8s hit this every 10s. Must never import torch,
         transformers, sentence-transformers, pandas or reportlab.
         """
-        return Response(json.dumps({"ok": True, "service": "ragevda-lite"}),
+        return Response(json.dumps({"ok": True, "service": "sovra"}),
                         mimetype="application/json")
 
     @app.route("/robots.txt")
@@ -1248,13 +862,262 @@ def create_app() -> Flask:
 
     @app.route("/")
     def index():
-        import os as _os2
-        _p = _os2.path.join(_os2.path.dirname(_os2.path.abspath(__file__)),
-                          'web_templates', 'index.html')
-        if _os2.path.exists(_p):
-            with open(_p, encoding='utf-8') as _fh:
-                return _fh.read().replace('__M3_STYLE__', WEB_STYLE)
-        return INDEX_HTML.replace("__M3_STYLE__", WEB_STYLE)
+        return _read_index()
+
+    @app.route("/jobs/<job>")
+    def job_deeplink(job: str):
+        """Pasteable link: restores the working step and (for done jobs) the verdict."""
+        return _read_index(job)
+
+    @app.route("/api/jobs")
+    def api_jobs():
+        rows = []
+        with JOBS_LOCK:
+            ids = list(JOBS)
+        jobs_dir = os.path.join(WEB_OUTPUT, "jobs")
+        if os.path.isdir(jobs_dir):
+            ids += [d for d in os.listdir(jobs_dir)
+                    if os.path.exists(os.path.join(jobs_dir, d, "report.json"))]
+        if _USE_JOB_STORE:
+            try:
+                con = sqlite3.connect(_jobs_store.db_path(WEB_OUTPUT))
+                ids = list(dict.fromkeys(ids + [r[0] for r in con.execute("SELECT job_id FROM jobs")]))
+                con.close()
+            except Exception:  # noqa: BLE001
+                pass
+        for jid in ids:
+            with JOBS_LOCK:
+                j = dict(JOBS.get(jid) or {})
+            if not j and _USE_JOB_STORE:
+                try:
+                    j = _jobs_store.get(jid) or {}
+                except Exception:  # noqa: BLE001
+                    j = {}
+            data = _load_job_data(jid) or {}
+            cfg = (data.get("meta") or {}).get("config") or {}
+            status = j.get("status") or ("done" if data else "unknown")
+            duration = "—"
+            try:
+                t0 = datetime.strptime(jid[:15], "%Y%m%d-%H%M%S").replace(tzinfo=timezone.utc)
+                stamp = str((data.get("meta") or {}).get("generated_at") or "").replace("Z", "+00:00")
+                t1 = datetime.fromisoformat(stamp)
+                if t1.tzinfo is None:
+                    t1 = t1.replace(tzinfo=timezone.utc)
+                secs = max(0, int((t1 - t0).total_seconds()))
+                duration = f"{secs // 60}m {secs % 60:02d}s"
+            except Exception:  # noqa: BLE001
+                pass
+            rows.append({
+                "job": jid, "status": status,
+                "progress": j.get("progress", 100 if status == "done" else 0),
+                "stage": j.get("stage", "Complete" if status == "done" else ""),
+                "error": j.get("error", ""), "brand": cfg.get("target_brand", ""),
+                "created": jid[:8], "duration": duration,
+            })
+        rows.sort(key=lambda r: r["job"], reverse=True)
+        return Response(json.dumps({"jobs": rows}), mimetype="application/json")
+
+    @app.route("/jobs", methods=["GET"])
+    def jobs_board():
+        rows = json.loads(api_jobs().get_data(as_text=True))["jobs"]
+        trs = ""
+        for r in rows:
+            status = r["status"]
+            label = {"done": "DONE", "running": "RUNNING", "queued": "QUEUED",
+                     "error": "FAILED", "cancelled": "CANCELLED"}.get(status, status.upper())
+            cls = {"done": "done", "running": "running", "queued": "queued",
+                   "error": "error", "cancelled": "cancelled"}.get(status, "")
+            actions = [f"<a href='/jobs/{r['job']}'>open</a>"]
+            if status == "queued":
+                actions.append(f"<button type='button' data-cancel-job='{r['job']}'>cancel</button>")
+            if status in ("error", "cancelled", "done"):
+                actions.append(f"<button type='button' data-retry-job='{r['job']}'>retry</button>")
+            if status == "done":
+                actions.append(f"<a href='/files/{r['job']}/dashboard.html' target='_blank'>dashboard</a>")
+            trs += (
+                f"<tr><td><a href='/jobs/{r['job']}'>{r['job']}</a></td>"
+                f"<td>{_html_escape(str(r['brand'] or '—'))}</td>"
+                f"<td><span class='job-status {cls}'>{label}</span></td>"
+                f"<td><span class='mini-bar'><i style='width:{int(r['progress'] or 0)}%'></i></span> "
+                f"<span class='num'>{int(r['progress'] or 0)}%</span></td>"
+                f"<td>{_html_escape(str(r['stage'] or '—'))}</td>"
+                f"<td class='num'>{r['created']}</td>"
+                f"<td class='num'>{_html_escape(str(r.get('duration') or '—'))}</td>"
+                f"<td><span class='log-tail'>{_html_escape(str(r['error'] or ''))}</span></td>"
+                f"<td><div class='job-actions'>{''.join(actions)}</div></td></tr>"
+            )
+        if not trs:
+            trs = ("<tr><td colspan='9' class='muted'>No jobs queued yet. "
+                   "<a href='/'>Run an audit</a> or "
+                   "<form method='post' action='/demo-run' style='display:inline'>"
+                   "<button type='submit' class='job-actions'>Run the offline demo</button></form>.</td></tr>")
+        body = f"""
+        <h2>Jobs board</h2>
+        <p class="muted">Every queued, running, failed and completed audit in one place.
+        Open a job to restore its working step; paste that URL into Slack to share a
+        read-only view of a finished report.</p>
+        <div class="m3-table-wrap"><table class="m3-table"><thead><tr>
+          <th scope="col">Job</th><th scope="col">Brand</th><th scope="col">State</th>
+          <th scope="col">Progress</th><th scope="col">Phase</th><th scope="col">Created</th>
+          <th scope="col">Duration</th><th scope="col">Error / log tail</th><th scope="col">Actions</th>
+        </tr></thead><tbody>{trs}</tbody></table></div>
+        """
+        return _page("Jobs", body, "jobs")
+
+    @app.route("/stream/<job>")
+    def stream(job: str):
+        """Server-Sent Events: real phase markers + incremental log lines + 45s keep-alive."""
+        def generate():
+            cursor = 0
+            idle = 0
+            while True:
+                with JOBS_LOCK:
+                    j = JOBS.get(job)
+                    snap = dict(j) if j else None
+                    lines = list(j["logs"]) if j else []
+                if not snap and _USE_JOB_STORE:
+                    try:
+                        snap = _jobs_store.get(job)
+                        lines = list((snap or {}).get("logs", []))
+                    except Exception:  # noqa: BLE001
+                        pass
+                if not snap:
+                    if _load_job_data(job) is not None:
+                        yield ("data: " + json.dumps({"status": "done", "progress": 100,
+                               "stage": "Complete", "error": "", "logs": [], "log_count": 0}) + "\n\n")
+                        return
+                    yield ": waiting for job\n\n"
+                    idle += 1
+                    if idle > 60:
+                        return
+                    time.sleep(1)
+                    continue
+                new = lines[cursor:]
+                cursor = len(lines)
+                idle = 0
+                payload = {
+                    "status": snap.get("status", "queued"), "progress": snap.get("progress", 0),
+                    "stage": snap.get("stage", ""), "error": snap.get("error", ""),
+                    "logs": new, "log_count": cursor,
+                }
+                yield "data: " + json.dumps(payload) + "\n\n"
+                if payload["status"] in ("done", "error", "cancelled"):
+                    return
+                time.sleep(1)
+        return Response(generate(), mimetype="text/event-stream",
+                        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+    @app.route("/jobs/<job>/cancel", methods=["POST"])
+    def cancel_job(job: str):
+        with JOBS_LOCK:
+            j = JOBS.get(job)
+            if not j:
+                return Response(json.dumps({"error": "job not found"}), status=404, mimetype="application/json")
+            if j["status"] != "queued":
+                return Response(json.dumps({"error": "only queued jobs can be cancelled; running audits cannot be stopped mid-flight"}),
+                                status=409, mimetype="application/json")
+            j["status"] = "cancelled"
+            j["error"] = "Cancelled by operator"
+            j["stage"] = "Cancelled"
+        _persist_snapshot(job, j, force=True)
+        return Response(json.dumps({"status": "cancelled"}), mimetype="application/json")
+
+    @app.route("/jobs/<job>/retry", methods=["POST"])
+    def retry_job(job: str):
+        with JOBS_LOCK:
+            j = JOBS.get(job)
+            profile = dict(j.get("profile") or {}) if j else None
+        if j and _USE_JOB_STORE and not profile:
+            try:
+                stored = _jobs_store.get(job) or {}
+                profile = stored.get("profile")
+            except Exception:  # noqa: BLE001
+                pass
+        if not profile:
+            return Response(json.dumps({"error": "original profile unavailable after restart"}),
+                            status=404, mimetype="application/json")
+        try:
+            new_id = _start_run(profile)
+        except Exception as exc:  # noqa: BLE001
+            return Response(json.dumps({"error": str(exc)}), status=400, mimetype="application/json")
+        return Response(json.dumps({"job": new_id}), mimetype="application/json")
+
+    @app.route("/settings", methods=["GET", "POST"])
+    def settings_page():
+        saved = False
+        if request.method == "POST":
+            values = {k: (request.form.get(k) or "").strip() for k in _SETTINGS_DEFAULTS
+                      if k != "rate_limit_per_min"}
+            values["rate_limit_per_min"] = _parse_int(request.form.get("rate_limit_per_min"), 60)
+            save_settings(values)
+            saved = True
+        s = load_settings()
+        def badge(key):
+            return ('<span class="set-badge on">SET</span>' if str(s.get(key) or "").strip()
+                    else '<span class="set-badge off">NOT SET</span>')
+        def field(key, label, kind="text", hint=""):
+            return (f'<label for="set-{key}">{label}{badge(key)}</label>'
+                    f'<input id="set-{key}" name="{key}" type="{kind}" value="{_html_escape(str(s.get(key) or ""))}" '
+                    f'class="m3-input" autocomplete="off">'
+                    + (f'<p class="hint">{hint}</p>' if hint else ""))
+        body = f"""
+        <h2>Settings &amp; integrations</h2>
+        <p class="muted">Managed locally in <code>web_output/ui_settings.json</code> — no server-side YAML editing.
+        Secrets stay on this machine; do not use a public deployment without an API key.</p>
+        {'<p class="status-tag status-strength">Settings saved.</p>' if saved else ''}
+        <form method="post" action="/settings" class="set-grid">
+          <div class="set-card"><h3>Search &amp; retrieval</h3>
+            <p class="hint">Feeds the harvester defaults for every new audit.</p>
+            {field('searxng_base_url','SearXNG base URL',hint='Used when the harvester is SearXNG or "prefer SearXNG" is on.')}
+            {field('gsc_credentials','GSC credentials path',hint='Google Search Console evidence source; stored locally, never sent off-box.')}
+            {field('ga4_property','GA4 property ID',hint='GA4 LLM-referral attribution.')}
+          </div>
+          <div class="set-card"><h3>Models &amp; LLM</h3>
+            <p class="hint">Used as defaults when a form field is left blank.</p>
+            {field('ollama_base_url','Ollama base URL',hint='Local LLM endpoint for briefs and recommendations.')}
+          </div>
+          <div class="set-card"><h3>Workspace &amp; delivery</h3>
+            <p class="hint">Slack is live: a notification is posted when each job finishes.</p>
+            {field('slack_webhook','Slack webhook URL',kind='url',hint='https://hooks.slack.com/… — notifications on completion.')}
+            {field('tenant','Tenant / workspace label',hint='Shown on shared report links.')}
+            {field('rate_limit_per_min','Rate limit (requests / minute)',kind='number',hint='Per-IP limit for /run.')}
+          </div>
+          <div class="set-card"><h3>Access control</h3>
+            <p class="hint">Equivalent to RAGEVDA_API_KEY, settable from the UI.</p>
+            {field('api_key','API key',kind='password',hint='When set, /run requires X-API-Key + CSRF token.')}
+          </div>
+          <div style="grid-column:1/-1"><button class="m3-btn" type="submit">Save settings</button></div>
+        </form>
+        """
+        return _page("Settings", body, "settings")
+
+    @app.route("/demo")
+    def sample_demo():
+        path = os.path.join(ROOT, "ragevda_output_offline_demo", "dashboard.html")
+        if not os.path.exists(path):
+            return _page("Sample audit", "<div class='empty-state'><h2>Sample not built yet</h2>"
+                         "<p>Run <code>make demo</code> to generate it.</p></div>")
+        with open(path, encoding="utf-8") as fh:
+            return Response(fh.read(), mimetype="text/html")
+
+    @app.route("/demo-run", methods=["POST"])
+    def demo_run():
+        profile = {
+            "target_brand": "Northwind Traders",
+            "industry_topics": ["artisan coffee subscriptions", "cold brew brewing guides"],
+            "competitor_entities": ["Acme Roasters", "Globex Coffee"],
+            "harvester": "file", "crawl_depth": 10, "max_pages": 10,
+            "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+            "corpus_files": "\n".join(
+                os.path.join("examples", "offline_demo", "corpus", f"doc{i:02d}.md")
+                for i in range(1, 11)),
+            "synthetic_query_count": 4, "top_k_retrieval": 3,
+        }
+        try:
+            job = _start_run(profile)
+        except Exception as exc:  # noqa: BLE001
+            return Response(json.dumps({"error": str(exc)}), status=400, mimetype="application/json")
+        return redirect("/jobs/" + job)
 
     @app.route("/run", methods=["POST"])
     def run_audit():
@@ -1263,12 +1126,13 @@ def create_app() -> Flask:
             from .security import rate_limited as _rl2, check_api_key as _auth2, \
                 check_csrf as _csrf, api_key_configured as _akc
             ip = (_rq.remote_addr or 'local')
-            if _rl2(ip):
+            _cfg = load_settings()
+            if _rl2(ip, limit=_parse_int(_cfg.get("rate_limit_per_min"), 60)):
                 return Response(json.dumps({"error": "rate limited"}),
                                 status=429, mimetype="application/json")
-            if _akc():
+            if _akc(_cfg.get("api_key", "")):
                 key = (_rq.headers.get('X-API-Key', '') or _rq.form.get('api_key', ''))
-                if not _auth2(key):
+                if not _auth2(key, _cfg.get("api_key", "")):
                     return Response(json.dumps({"error": "unauthorized"}),
                                     status=401, mimetype="application/json")
                 if not _csrf(_rq.cookies.get('csrf', ''), _rq.headers.get('X-CSRF-Token', '')):
@@ -1277,6 +1141,7 @@ def create_app() -> Flask:
         except Exception:
             pass
         form = request.form
+        _cfg = load_settings()
         profile = {
             "target_brand": form.get("target_brand"),
             "industry_topics": [t.strip() for t in
@@ -1287,14 +1152,14 @@ def create_app() -> Flask:
             "locality": form.get("locality") or "",
             "harvester": form.get("harvester") or "multi",
             "prefer_searxng": _parse_bool(form.get("prefer_searxng"), False),
-            "searxng_base_url": form.get("searxng_base_url") or "",
+            "searxng_base_url": form.get("searxng_base_url") or _cfg.get("searxng_base_url", ""),
             "corpus_dir": form.get("corpus_dir") or "",
-            "embedding_model": form.get("embedding_model") or "sentence-transformers/all-MiniLM-L6-v2",
+            "embedding_model": form.get("embedding_model") or "nomic-ai/nomic-embed-text-v1.5",
             "spacy_model": form.get("spacy_model") or "en_core_web_sm",
             "auto_threshold": _parse_bool(form.get("auto_threshold"), True),
             "high_relevance_threshold": _parse_float(form.get("high_relevance_threshold"), 0.70),
             "search_intent": form.get("search_intent") or "informational",
-            "engine_matrix": form.get("engine_matrix") or "",
+            "engine_matrix": form.get("engine_matrix") or "Google AI Overviews, Google AI Mode, ChatGPT, Gemini, Claude, Perplexity, Bing Copilot, Grok, Meta AI, DeepSeek",
             "ontology_aliases": form.get("ontology_aliases") or "",
             "entity_weighting": form.get("entity_weighting") or "",
             "query_templates": form.get("query_templates") or "",
@@ -1308,7 +1173,7 @@ def create_app() -> Flask:
             "synthetic_query_count": _parse_int(form.get("synthetic_query_count"), 12),
             "max_pages": _parse_int(form.get("max_pages"), 200),
             "max_search_queries": _parse_int(form.get("max_search_queries"), 120),
-            "ollama_base_url": form.get("ollama_base_url") or "",
+            "ollama_base_url": form.get("ollama_base_url") or _cfg.get("ollama_base_url", ""),
             "ollama_model": form.get("ollama_model") or "llama3",
         }
         try:
@@ -1332,12 +1197,15 @@ def create_app() -> Flask:
                 pass
         if not snap:
             return Response(json.dumps({"status": "not_found"}), mimetype="application/json")
+        _persist_snapshot(job, snap)
+        since = _parse_int(request.args.get("since"), 0)
         return Response(json.dumps({
             "status": snap["status"],
             "progress": snap["progress"],
             "stage": snap["stage"],
-            "logs": logs,
-            "error": snap["error"],
+            "logs": logs[since:] if since else logs,
+            "log_count": len(logs),
+            "error": snap.get("error", ""),
         }), mimetype="application/json")
 
     @app.route("/api/probe", methods=["POST"])
@@ -1434,6 +1302,20 @@ def create_app() -> Flask:
     @app.route("/files/<job>/<path:filename>")
     def files(job: str, filename: str):
         job_dir = os.path.join(WEB_OUTPUT, "jobs", job)
+        if filename in ("bundle.zip", "all.zip"):
+            if not os.path.isdir(job_dir):
+                return Response("Job not found", status=404)
+            import io
+            buf = io.BytesIO()
+            with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+                for root, _dirs, names in os.walk(job_dir):
+                    for name in names:
+                        p = os.path.join(root, name)
+                        if name == "corpus.duckdb":
+                            continue
+                        zf.write(p, os.path.relpath(p, job_dir))
+            return Response(buf.getvalue(), mimetype="application/zip", headers={
+                "Content-Disposition": f'attachment; filename="sovra-{job}-bundle.zip"'})
         # Lazily build the enterprise PDF on first request, then serve it.
         # A cached PDF older than the generator module itself is stale by
         # definition, so it is rebuilt automatically — code updates can never
@@ -1476,27 +1358,25 @@ def create_app() -> Flask:
         body = _lazy_deep().render_all(job, data)
         return Response(body, mimetype="text/html")
 
+    @app.route("/page/section/<job>/<feature>")
+    def page_section(job: str, feature: str):
+        """Lazy-loaded body of one engine section (no shell, no other engines)."""
+        data = _load_job_data(job)
+        if data is None:
+            return Response("<p class='muted'>Job not found.</p>", mimetype="text/html")
+        full = _lazy_deep().render_deep(job, feature, data)
+        return Response(_lazy_deep()._extract_body(full), mimetype="text/html")
+
     @app.route("/page/deep/<job>/<feature>")
     def page_deep(job: str, feature: str):
         data = _load_job_data(job)
         if data is None:
             return Response("<p class='muted'>Job not found.</p>", mimetype="text/html")
         body = _lazy_deep().render_deep(job, feature, data)
-        return Response(
-            "<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'>"
-            "<meta name='viewport' content='width=device-width,initial-scale=1'>"
-            f"<title>Deep Analysis — RAG-EVDA</title><style>{_PAGE_CSS}</style>"
-            "</head><body><div class='wrap'>"
-            "<nav class='topnav'><a href='/'> Audit</a>"
-            "<a href='/history'> History &amp; Trends</a>"
-            "<a href='/schedules'>⏱ Schedules</a></nav>"
-            + body +
-            "<div style='margin-top:24px;text-align:center'>"
+        return Response(_page("Deep Analysis · " + feature.replace("_", " "),
+            body + "<div style='margin-top:24px;text-align:center'>"
             f"<a href='/page/features/{job}' style='color:var(--m3-primary);font-weight:700'>← Back to Features Summary</a>"
-            "</div>"
-            "</div></body></html>",
-            mimetype="text/html",
-        )
+            "</div>", "audit"), mimetype="text/html")
 
     @app.route("/page/outputs/<job>")
     def page_outputs(job: str):
@@ -1544,9 +1424,9 @@ def create_app() -> Flask:
                 chunk_tokens=int(form.get("chunk_tokens") or 512),
                 chunk_overlap_tokens=int(form.get("chunk_overlap_tokens") or 64),
                 engine_matrix=[e.strip() for e in (form.get("engine_matrix") or
-                    "Google AI Overviews, SearchGPT, Gemini, Perplexity, Bing Copilot").split(",") if e.strip()],
+                    "Google AI Overviews, Google AI Mode, ChatGPT, Gemini, Claude, Perplexity, Bing Copilot, Grok, Meta AI, DeepSeek").split(",") if e.strip()],
                 corpus_dir=form.get("corpus_dir") or None,
-                embedding_model="sentence-transformers/all-MiniLM-L6-v2",
+                embedding_model=form.get("embedding_model") or "nomic-ai/nomic-embed-text-v1.5",
                 spacy_model="en_core_web_sm",
                 auto_threshold=_parse_bool(form.get("auto_threshold"), True),
                 high_relevance_threshold=0.70,
@@ -1557,9 +1437,35 @@ def create_app() -> Flask:
             return redirect("/schedules")
         delete = request.args.get("delete")
         if delete:
-            SCHEDULER.remove(delete)
-            return redirect("/schedules")
+            sched = SCHEDULER.get(delete)
+            if not sched:
+                return redirect("/schedules")
+            return Response(_page("Confirm deletion", f"""
+              <div class="empty-state"><h2>Delete schedule: {_html_escape(sched.name)}?</h2>
+              <p>This stops the repeating audit. You can undo for 10 seconds after deleting.</p>
+              <div class="empty-actions">
+                <form method="post" action="/schedules/delete"><input type="hidden" name="id" value="{delete}">
+                  <button class="m3-btn" type="submit">Delete schedule</button></form>
+                <a class="m3-btn outlined" href="/schedules">Cancel</a>
+              </div></div>""", "schedules"), mimetype="text/html")
         return Response(render_schedules_page(), mimetype="text/html")
+
+    @app.route("/schedules/delete", methods=["POST"])
+    def schedules_delete():
+        sid = request.form.get("id", "")
+        sched = SCHEDULER.get(sid)
+        if sched:
+            _PENDING_DELETES[sid] = sched
+            SCHEDULER.remove(sid)
+        return redirect("/schedules")
+
+    @app.route("/schedules/undo", methods=["POST"])
+    def schedules_undo():
+        sid = request.form.get("id", "")
+        sched = _PENDING_DELETES.pop(sid, None)
+        if sched:
+            SCHEDULER.add(sched)
+        return Response(json.dumps({"restored": bool(sched)}), mimetype="application/json")
 
     # Start the background scheduler (fires due repeating audits).
     SCHEDULER.start(_start_run)
@@ -1617,12 +1523,16 @@ def _worker(job_id: str, cfg) -> None:
             j["progress"] = 100
             j["stage"] = "Complete"
             j["status"] = "done"
+        _persist_snapshot(job_id, j, force=True)
+        _notify_slack(job_id, "done")
     except Exception as exc:  # noqa: BLE001
         logger.exception("audit failed")
         with JOBS_LOCK:
             j["logs"].append("ERROR: " + str(exc))
             j["error"] = str(exc)
             j["status"] = "error"
+        _persist_snapshot(job_id, j, force=True)
+        _notify_slack(job_id, "failed")
     finally:
         _stop_hb.set()
         rag_logger.removeHandler(handler)

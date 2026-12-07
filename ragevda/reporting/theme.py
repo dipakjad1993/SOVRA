@@ -1,4 +1,4 @@
-"""Shared Material 3 design system for every RAG-EVDA surface.
+"""Shared Material 3 design system for every SOVRA surface.
 
 Single source of truth for the visual language used across the self-contained
 HTML report, the narrative pages and the Flask web app:
@@ -60,6 +60,7 @@ _M3_DARK = {
     "tertiary-container": "#064E3B", "on-tertiary-container": "#D1FAE5",
     "error": "#FDA4AF", "on-error": "#450A0A",
     "error-container": "#7F1D1D", "on-error-container": "#FFE4E6",
+    "warning": "#FBBF24", "on-warning": "#271A00",
     "surface": "#070C1D", "surface-dim": "#070C1D", "surface-bright": "#22304F",
     "surface-container-lowest": "#04070F", "surface-container-low": "#0B1226",
     "surface-container": "#111A33", "surface-container-high": "#182544",
@@ -77,6 +78,7 @@ _M3_LIGHT = {
     "tertiary-container": "#D1FAE5", "on-tertiary-container": "#064E3B",
     "error": "#DC2626", "on-error": "#FFFFFF",
     "error-container": "#FECACA", "on-error-container": "#7F1D1D",
+    "warning": "#B45309", "on-warning": "#FFFFFF",
     "surface": "#F5F7FF", "surface-dim": "#DDE3F5", "surface-bright": "#FFFFFF",
     "surface-container-lowest": "#FFFFFF", "surface-container-low": "#EFF3FF",
     "surface-container": "#E8EDFF", "surface-container-high": "#DDE5FA",
@@ -183,6 +185,8 @@ def material_css(mood: str, selector: str = ":root") -> str:
   --m3-on-tertiary-container:{v('on-tertiary-container')};
   --m3-error:{v('error')};
   --m3-on-error:{v('on-error')};
+  --m3-warning:{v('warning')};
+  --m3-on-warning:{v('on-warning')};
   --m3-error-container:{v('error-container')};
   --m3-on-error-container:{v('on-error-container')};
   --m3-surface:{v('surface')};
@@ -249,6 +253,8 @@ body.theme-anim, body.theme-anim *, body.theme-anim *::before, body.theme-anim *
 }
 a{color:var(--m3-primary); text-decoration:none}
 a:hover{text-decoration:underline}
+/* Links inside prose are distinguished by underline, not colour alone (WCAG 1.4.1) */
+.ent-footer a,.shell-footer a,.footer a,.muted a,.verify-note a{text-decoration:underline}
 ::selection{background:var(--m3-primary-container); color:var(--m3-on-primary-container)}
 :focus-visible{outline:2px solid var(--m3-primary); outline-offset:2px; border-radius:8px}
 .m3-app-bar{
@@ -391,7 +397,7 @@ table.kv td:first-child{color:var(--m3-on-surface-variant); width:46%; backgroun
 .verify-card{border-radius:var(--m3-shape-m); border:1px solid var(--m3-outline-variant); padding:18px 20px; margin:14px 0;
   background:var(--m3-surface-container-low); box-shadow:var(--m3-shadow-1)}
 .verify-card.ok{border-color:var(--m3-tertiary)}
-.verify-card.partial{border-color:#E8A317}
+.verify-card.partial{border-color:var(--m3-warning)}
 .verify-head{display:flex; align-items:center; gap:12px; margin-bottom:14px; font-weight:700; color:var(--m3-on-surface)}
 .verify-badge{background:var(--m3-primary); color:var(--m3-on-primary); border-radius:var(--m3-shape-xs);
   padding:5px 13px; font-size:12px; font-weight:800}
@@ -428,6 +434,15 @@ body.light iframe.ent-frame, body[data-theme="light"] iframe.ent-frame{color-sch
   .feat{grid-template-columns:1fr}
   .feat-num{width:48px; height:48px}
 }
+/* ---- 2026 baseline: tabular figures, skip links, calm compact density ---- */
+.m3-kpi .v,.num,td.num,th.num{font-variant-numeric:tabular-nums}
+.skip-link{position:absolute;left:-9999px;top:0;z-index:200;background:var(--m3-primary);
+  color:var(--m3-on-primary);padding:12px 18px;border-radius:0 0 12px 0;font-weight:700}
+.skip-link:focus{left:0}
+body.dense th,body.dense td{padding:5px 8px;font-size:12.5px}
+body.dense .m3-card,body.dense .card{padding:14px 16px}
+body.dense .m3-kpi{padding:12px 14px}
+body.dense .m3-hint,body.dense .hint{font-size:12.5px}
 @media (prefers-reduced-motion:reduce){
   *, *::before, *::after{animation-duration:.001s !important; transition-duration:.001s !important}
   html{scroll-behavior:auto}
@@ -444,8 +459,8 @@ body.light iframe.ent-frame, body[data-theme="light"] iframe.ent-frame{color-sch
   border-left-width:6px; box-shadow:var(--m3-shadow-1); background:var(--m3-surface-container-low)}
 .iss-critical{background:color-mix(in srgb, var(--m3-error-container) 42%, var(--m3-surface-container-low));
   border-color:var(--m3-error); border-left-color:var(--m3-error)}
-.iss-high{background:color-mix(in srgb, #E8A317 16%, var(--m3-surface-container-low));
-  border-color:#E8A317; border-left-color:#E8A317}
+.iss-high{background:color-mix(in srgb, var(--m3-warning) 16%, var(--m3-surface-container-low));
+  border-color:var(--m3-warning); border-left-color:var(--m3-warning)}
 .iss-medium{background:color-mix(in srgb, var(--m3-tertiary-container) 45%, var(--m3-surface-container-low));
   border-color:var(--m3-tertiary); border-left-color:var(--m3-tertiary)}
 .iss-good{background:color-mix(in srgb, var(--m3-primary-container) 45%, var(--m3-surface-container-low));
@@ -457,12 +472,12 @@ body.light iframe.ent-frame, body[data-theme="light"] iframe.ent-frame{color-sch
 .sev{flex:0 0 auto; font-size:10px; font-weight:800; letter-spacing:.7px; padding:4px 10px;
   border-radius:8px; margin-top:1px; white-space:nowrap}
 .sev-critical{background:var(--m3-error); color:var(--m3-on-error)}
-.sev-high{background:#E8A317; color:#1D1B20}
+.sev-high{background:var(--m3-warning); color:var(--m3-on-warning)}
 .sev-medium{background:var(--m3-tertiary-container); color:var(--m3-on-tertiary-container)}
 .sev-good{background:var(--m3-primary-container); color:var(--m3-on-primary-container)}
 tr.row-critical td{background:color-mix(in srgb, var(--m3-error-container) 38%, transparent) !important;
   font-weight:600}
-tr.row-high td{background:color-mix(in srgb, #E8A317 14%, transparent) !important}
+tr.row-high td{background:color-mix(in srgb, var(--m3-warning) 14%, transparent) !important}
 tr.row-good td{background:color-mix(in srgb, var(--m3-primary-container) 38%, transparent) !important}
 """
 

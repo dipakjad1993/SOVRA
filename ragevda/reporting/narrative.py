@@ -88,6 +88,82 @@ def _stat_table(rows: List[List[str]]) -> str:
     return f'<table class="kv"><tbody>{body}</tbody></table>'
 
 
+import re as _re
+
+
+def _scope(html: str) -> str:
+    """WCAG 1.3.1: every column header announces its scope."""
+    def fix(m):
+        return m.group(0).replace("<th", '<th scope="col"')
+    return _re.sub(r"<thead>.*?</thead>", fix, html, flags=_re.S)
+
+
+DEFINITIONS = {
+    "proximity": "Cosine similarity (0–1) between an entity's embedding centroid and a topic's retrieval centroid. Computed locally from harvested, embedded docs; each row links to its source URLs in sources.csv.",
+    "invisibility": "Share of high-relevance passages where a rival is co-cited but the target brand is absent. Computed per topic from the real corpus, not estimated.",
+    "sov": "Vector Share of Voice: the brand's retrieval weight across all topic × entity comparisons in the corpus.",
+    "verification": "0–100 score combining real-model checks, harvest success, corpus support, HTTP provenance completeness and freshness. Full breakdown at /api/verify/<job>.",
+}
+
+
+def _def(key: str, label: str) -> str:
+    return f'<span class="def" tabindex="0" data-def="{_esc(DEFINITIONS.get(key, ""))}">{_esc(label)}</span>'
+
+
+def _heatmap_html(eng: Dict[str, Any]) -> str:
+    """SoV heatmap as real HTML table — the numbers ARE the screen-reader equivalent."""
+    cells = eng.get("cells") or []
+    engines = eng.get("engines") or []
+    topics = eng.get("topics") or []
+    if not cells:
+        return ""
+    if not engines:
+        engines = sorted({str(c.get("engine", "")) for c in cells if c.get("engine")})
+    if not topics:
+        topics = sorted({str(c.get("topic", "")) for c in cells if c.get("topic")})
+    lookup = {}
+    for c in cells:
+        lookup[(str(c.get("topic", "")), str(c.get("engine", "")))] = c.get("sov", c.get("value", 0))
+    head = "".join(f'<th scope="col">{_esc(e)}</th>' for e in engines)
+    rows = ""
+    for t in topics:
+        tds = ""
+        for e in engines:
+            v = lookup.get((t, e), 0)
+            try:
+                pct = float(v)
+            except (TypeError, ValueError):
+                pct = 0.0
+            alpha = min(0.65, pct / 100 * 0.65) if pct > 1.5 else min(0.65, pct * 0.65)
+            tds += (f'<td class="hc" style="--m3-heat:color-mix(in srgb,var(--m3-primary) '
+                    f'{int(alpha*100)}%, transparent)"><span>{pct:.1f}</span></td>')
+        rows += f'<tr><th scope="row">{_esc(t)}</th>{tds}</tr>'
+    return (f'<p class="hint">Share-of-voice % by topic × engine. Every cell is text — screen readers '
+            f'read the same values as sighted users.</p>'
+            f'<div class="table-scroll"><table class="heatmap"><thead><tr><th scope="col">Topic</th>{head}</tr></thead>'
+            f'<tbody>{rows}</tbody></table></div>')
+
+
+def _funnel_html(funnel: List[Dict[str, Any]]) -> str:
+    if not funnel:
+        return ""
+    rows = ""
+    for f in funnel[:12]:
+        found = float(f.get("found_docs") or 0) or 1
+        mention = float(f.get("mention_docs") or 0)
+        cited = float(f.get("cited_docs") or 0)
+        linked = float(f.get("linked_docs") or 0)
+        rows += (
+            f'<div class="funnel-row"><span>{_esc(f.get("entity", ""))}</span>'
+            f'<span class="funnel-bar"><i style="width:{min(100, mention/found*100):.1f}%"></i>'
+            f'<i style="width:{min(100, cited/found*100):.1f}%;opacity:.6"></i></span>'
+            f'<span class="fv">{int(mention)}/{int(cited)}/{int(linked)}</span></div>'
+        )
+    return ('<p class="hint">Citation funnel: found → mentioned → cited → linked docs per entity '
+            '(bar = mention share, faded = cited share; numbers = mention/cited/linked).</p>'
+            f'<div class="funnel">{rows}</div>')
+
+
 # ---------------------------------------------------------------------------
 # Data extraction
 # ---------------------------------------------------------------------------
@@ -383,7 +459,7 @@ def _advanced_features_html(d: Dict[str, Any], job_id: str = "") -> str:
         feats.append(_feat(
             "8", "RAG Share-of-Voice Heatmap (topic × AI-engine)",
             "<p>A matrix mapping topic clusters against the AI engines that surface "
-            "them (Google AI Overviews, SearchGPT, Gemini, Perplexity, Bing Copilot) "
+            "them (Google AI Overviews, AI Mode, ChatGPT, Gemini, Claude, Perplexity, Copilot, Grok, Meta AI, DeepSeek) "
             "showing the brand's retrieval dominance on each surface. Different "
             "engines use different pipelines &mdash; dominance on one doesn't mean "
             "visibility on another.</p>",
@@ -499,7 +575,7 @@ def outputs_html(data: Dict[str, Any], job_id: str) -> str:
         -(float(r.get("proximity") or 0) if isinstance(r.get("proximity"), (int, float)) else 0),
     ))
     prox_rows = ""
-    for r in rows_sorted[:60]:
+    for r in rows_sorted:
         prox_rows += (
             f"<tr><td>{_esc(r.get('topic'))}</td>"
             f"<td>{_esc(r.get('entity'))}</td>"
@@ -520,7 +596,7 @@ def outputs_html(data: Dict[str, Any], job_id: str) -> str:
             pass
     import statistics as _st
     lead = sorted(((e, _st.mean(v), len(v)) for e, v in agg.items() if v),
-                  key=lambda x: -x[1])[:12]
+                  key=lambda x: -x[1])
     lead_rows = "".join(
         f"<tr><td>{_esc(e)}</td><td>{_round(m)}</td><td>{_num(n)} topics</td>"
         f"<td>{' brand' if e.lower()==str(cfg.get('target_brand','')).lower() else 'rival'}</td></tr>"
@@ -528,7 +604,7 @@ def outputs_html(data: Dict[str, Any], job_id: str) -> str:
 
     # ---- Entity citation ledger (linked / unlinked / omitted) -----------
     ent_rows = ""
-    for e in (d["ent_sum"] or [])[:20]:
+    for e in (d["ent_sum"] or []):
         ent_rows += (
             f"<tr><td>{_esc(e.get('entity'))}</td>"
             f"<td>{_num(e.get('docs_linked'))}</td>"
@@ -542,7 +618,7 @@ def outputs_html(data: Dict[str, Any], job_id: str) -> str:
     # ---- Off-page targets (extended to 25) -------------------------------
     opts = cite.get("off_page_targets", []) or []
     opt_rows = ""
-    for t in opts[:25]:
+    for t in opts:
         opt_rows += (
             f"<tr><td><a href='{_esc(t.get('url'))}' target='_blank' rel='noopener'>"
             f"{_esc((t.get('title') or t.get('url'))[:90])}</a></td>"
@@ -557,7 +633,7 @@ def outputs_html(data: Dict[str, Any], job_id: str) -> str:
     # ---- Recommendations (extended to 25, with rationale) ----------------
     recs = data.get("recommendations", []) or []
     rec_rows = ""
-    for r in recs[:25]:
+    for r in recs:
         rec_rows += (
             f"<tr><td><span class='m3-badge'>{_esc(r.get('priority'))}</span></td>"
             f"<td>{_esc(r.get('title'))}<br><span class='muted'>{_esc((r.get('rationale') or r.get('detail') or ''))[:220]}</span></td>"
@@ -573,26 +649,26 @@ def outputs_html(data: Dict[str, Any], job_id: str) -> str:
     drift_rows = "".join(
         f"<tr><td>{_esc(a.get('topic', ''))}</td><td>{_esc(a.get('message', a.get('detail', '')))[:160]}</td>"
         f"<td>{_round(a.get('delta', a.get('change', '')))}</td></tr>"
-        for a in alerts[:10]) or "<tr><td colspan='3' class='muted'>No drift alerts — baseline snapshotted for future runs.</td></tr>"
+        for a in alerts) or "<tr><td colspan='3' class='muted'>No drift alerts — baseline snapshotted for future runs.</td></tr>"
     sent = (adv.get("sentiment", {}) or {})
     sent_rows = "".join(
         f"<tr><td>{_esc(s.get('entity', ''))}</td><td>{_round(s.get('net_sentiment'))}</td>"
         f"<td>{_num(s.get('risk_windows', s.get('negative_windows', 0)))}</td>"
         f"<td>{_esc(str(s.get('verdict', s.get('label', '')))[:80])}</td></tr>"
-        for s in (sent.get("per_entity", []) or [])[:12]) or \
+        for s in (sent.get("per_entity", []) or [])) or \
         "<tr><td colspan='4' class='muted'>No sentiment rows.</td></tr>"
     syn = (adv.get("synthetic_queries", {}) or {})
     syn_items = []
     for ent, qs in (syn.get("per_entity", {}) or {}).items():
         for q in (qs or [])[:3]:
             syn_items.append(f"<tr><td>{_esc(ent)}</td><td>{_esc(q if isinstance(q, str) else q.get('query', q))[:140]}</td></tr>")
-    syn_rows = "".join(syn_items[:18]) or "<tr><td colspan='2' class='muted'>No synthetic queries.</td></tr>"
+    syn_rows = "".join(syn_items) or "<tr><td colspan='2' class='muted'>No synthetic queries.</td></tr>"
     td = (adv.get("token_density", {}) or {})
     td_rows = "".join(
         f"<tr><td>{_esc(t.get('topic', ''))}</td><td>{_esc(t.get('leading_competitor', ''))}</td>"
         f"<td>{_round(t.get('tokens_needed_to_displace'))}</td>"
         f"<td>{_round(t.get('brand_density'))}</td></tr>"
-        for t in (td.get("per_topic", []) or [])[:12]) or \
+        for t in (td.get("per_topic", []) or [])) or \
         "<tr><td colspan='4' class='muted'>No density plan rows.</td></tr>"
 
     fs = di.get("freshness_summary", {}) or {}
@@ -626,22 +702,40 @@ def outputs_html(data: Dict[str, Any], job_id: str) -> str:
       <a class="dl" href="/files/{job_id}/schema_jsonld_patch.json" download> JSON-LD Patch</a>
     </div>"""
 
-    return f"""
+    gen_at = str((d["meta"].get("generated_at") or ""))[:19].replace("T", " ")
+    vscore = _round(di.get("verification_score"))
+    vlabel = "VERIFIED" if di.get("verified") else "PARTIAL"
+    heat = _heatmap_html(adv.get("engine_matrix", {}) or {})
+    funnel = _funnel_html((adv.get("citation_funnel", {}) or {}).get("funnel", []) or [])
+    share = (
+        '<div class="dl-row">'
+        f'<a class="dl" href="/files/{job_id}/bundle.zip" download>Download All (ZIP)</a>'
+        '<button type="button" class="dl" data-copy-link>Copy shareable link</button>'
+        f'<a class="dl" href="mailto:?subject=SOVRA%20audit%20{_esc(job_id)}'
+        f'&body=Read-only%20report%3A%20{_esc("http://localhost/jobs/" + job_id)}">Email this report</a>'
+        f'<a class="dl" href="/schedules">Schedule a delivery</a>'
+        '</div>'
+    )
+
+    return _scope(f"""
     <section class="outputs">
       <h2 class="m3-h2">Executive verdict — {brand}</h2>
+      {'<p class="gen-stamp">Generated <b>' + _esc(gen_at) + '</b> UTC · job ' + _esc(job_id) + ' · every figure has URL + hash + latency in sources.csv</p>' if gen_at else ''}
       <div class="m3-grid">
         <div class="m3-kpi"><div class="v" style="color:var(--m3-error)">{_round(inv_idx)}</div>
           <div class="l">RAG Invisibility Index (lower = better)</div></div>
         <div class="m3-kpi"><div class="v" style="color:var(--m3-on-surface)">{_round(inv_composite)}%</div>
-          <div class="l">Composite Invisibility</div></div>
+          <div class="l">{_def('invisibility', 'Composite Invisibility')}</div></div>
         <div class="m3-kpi"><div class="v" style="color:var(--m3-tertiary)">{_round(sova)}%</div>
-          <div class="l">Vector Share of Voice</div></div>
+          <div class="l">{_def('sov', 'Vector Share of Voice')}</div></div>
         <div class="m3-kpi"><div class="v">{_round(d['avg_prox'])}</div>
-          <div class="l">Mean vector proximity</div></div>
+          <div class="l">{_def('proximity', 'Mean vector proximity')}</div></div>
         <div class="m3-kpi"><div class="v">{_num(d['n_prox'])}</div>
           <div class="l">Proximity comparisons</div></div>
         <div class="m3-kpi"><div class="v">{_num(len(recs))}</div>
           <div class="l">Prioritized recommendations</div></div>
+        <div class="m3-kpi"><div class="v">{vscore}<span style="font-size:12px">/100</span></div>
+          <div class="l">{_def('verification', 'Verification score (' + vlabel + ')')}</div></div>
       </div>
       <p class="m3-lead">The <b>RAG Invisibility Index ({_round(inv_idx)})</b> is the share of
       high-ranking industry passages where <b>{brand}</b> is absent while rivals are co-cited.
@@ -661,7 +755,7 @@ def outputs_html(data: Dict[str, Any], job_id: str) -> str:
       <table class="m3-table"><thead><tr><th>Entity</th><th>Mean proximity</th><th>Coverage</th><th>Side</th></tr></thead>
         <tbody>{lead_rows}</tbody></table>
 
-      <h2 class="m3-h2">3 · Full semantic vector proximity (brand-first, top 60)</h2>
+      <h2 class="m3-h2">3 · Full semantic vector proximity (brand-first, every row)</h2>
       <table class="m3-table"><thead><tr><th>Topic</th><th>Entity</th><th>Proximity</th>
         <th>Label</th><th>High-rel docs</th></tr></thead>
         <tbody>{prox_rows}</tbody></table>
@@ -670,12 +764,12 @@ def outputs_html(data: Dict[str, Any], job_id: str) -> str:
       <table class="m3-table"><thead><tr><th>Entity</th><th>Linked</th><th>Unlinked</th><th>Omitted</th><th>Rate</th></tr></thead>
         <tbody>{ent_rows}</tbody></table>
 
-      <h2 class="m3-h2">5 · High-density off-page target list (top 25)</h2>
+      <h2 class="m3-h2">5 · High-density off-page target list (all targets)</h2>
       <table class="m3-table"><thead><tr><th>URL</th><th>Type</th><th>Top topic</th>
         <th>Relevance</th><th>Rivals present</th></tr></thead>
         <tbody>{opt_rows}</tbody></table>
 
-      <h2 class="m3-h2">6 · Prioritized action plan (top 25 with rationale)</h2>
+      <h2 class="m3-h2">6 · Prioritized action plan (all directives with rationale)</h2>
       <table class="m3-table"><thead><tr><th>Priority</th><th>Directive + rationale</th><th>Category</th>
         <th>Score</th></tr></thead><tbody>{rec_rows}</tbody></table>
 
@@ -695,15 +789,20 @@ def outputs_html(data: Dict[str, Any], job_id: str) -> str:
       <table class="m3-table"><thead><tr><th>Topic</th><th>Signal</th><th>Delta</th></tr></thead>
         <tbody>{drift_rows}</tbody></table>
 
+      <h2 class="m3-h2">10b · Share-of-voice heatmap &amp; citation funnel (visual)</h2>
+      {heat}
+      {funnel}
+
       <h2 class="m3-h2">11 · Verification &amp; provenance (real-time trust)</h2>
       {_stat_table(verify_rows)}
       <p class="verify-note">Verification is computed from the harvested corpus, HTTP provenance,
       model authenticity and freshness grades — <b>verified = all live checks passed</b>. Raw evidence
       ships in <span class="m3-code">report.json</span> and <span class="m3-code">/api/verify/{job_id}</span>.</p>
 
-      <h2 class="m3-h2">12 · Download the full deliverables</h2>
+      <h2 class="m3-h2">12 · Download &amp; share the full deliverables</h2>
+      {share}
       {downloads}
       <p class="verify-note">Next: re-run or schedule this brand weekly — deltas land automatically in
       <b>History &amp; Trends</b> with per-topic drift alerts. Target the off-page list top-down; each win
       moves both invisibility and share-of-voice in the next audit.</p>
-    </section>"""
+    </section>""")

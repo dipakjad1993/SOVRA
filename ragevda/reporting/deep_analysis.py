@@ -177,7 +177,7 @@ def _t(rows: List[List[str]], cls: str = "m3-table",
         return "<p class='muted'>No data.</p>"
     hdr = rows[0]
     body_rows = rows[1:]
-    ths = "".join(f"<th>{c}</th>" for c in hdr)
+    ths = "".join(f'<th scope="col">{c}</th>' for c in hdr)
     trs = ""
     for idx, r in enumerate(body_rows):
         tds = "".join(f"<td>{c}</td>" for c in r)
@@ -1532,16 +1532,17 @@ def render_all(job_id: str, data: Dict) -> str:
     # clean in-page heading and an anchor, so they stack on one page.
     blocks = []
     for key, num, title in _ALL_SECTIONS:
-        full = _DISPATCH[key](data, job_id)
-        body = _extract_body(full)
         blocks.append(
-            f'<section id="deep-{key}" style="margin-top:34px">'
+            f'<section id="deep-{key}" class="lazy-engine" data-src="/page/section/{job_id}/{key}" '
+            f'style="margin-top:34px">'
             f'<div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">'
             f'<span style="background:var(--m3-primary);color:var(--m3-on-primary);'
             f'font-weight:800;font-size:13px;width:30px;height:30px;border-radius:50%;'
             f'display:inline-flex;align-items:center;justify-content:center">{num}</span>'
             f'<h2 class="m3-h2" style="margin:0;font-size:20px">{title}</h2></div>'
-            f'{body}'
+            f'<div class="skel" style="height:16px;margin:6px 0"></div>'
+            f'<div class="skel" style="height:16px;width:70%;margin:6px 0"></div>'
+            f'<p class="hint">Loading computed evidence for this engine…</p>'
             f'</section>'
         )
 

@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import os
+from html import escape as _html_escape
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Dict, List, Optional, Tuple
@@ -153,7 +154,7 @@ def diff_runs(new: RunRecord, old: RunRecord) -> List[Dict]:
 # ---------------------------------------------------------------------------
 def _svg_line_chart(series: List[Tuple[str, List[float], str]], width: int = 720,
                     height: int = 260, y_max: float = 100.0,
-                    y_label: str = "%") -> str:
+                    y_label: str = "%", anomaly_indices: Optional[List[int]] = None) -> str:
     """series = [(legend, values, color), ...]; x = run index."""
     n = max((len(v[1]) for v in series), default=0)
     if n == 0:
@@ -161,19 +162,21 @@ def _svg_line_chart(series: List[Tuple[str, List[float], str]], width: int = 720
     pad_l, pad_r, pad_t, pad_b = 44, 16, 16, 28
     plot_w = width - pad_l - pad_r
     plot_h = height - pad_t - pad_b
+    legend_names = ", ".join(s[0] for s in series)
     parts = [f"<svg viewBox='0 0 {width} {height}' width='100%' "
-             f"xmlns='http://www.w3.org/2000/svg' role='img'>"]
+             f"xmlns='http://www.w3.org/2000/svg' role='img' "
+             f"aria-label='Line chart: {_html_escape(legend_names)} across {n} audits'>"]
     for g in range(0, 6):
         yv = y_max * g / 5.0
         y = pad_t + plot_h - (yv / y_max) * plot_h
         parts.append(f"<line x1='{pad_l}' y1='{y:.1f}' x2='{width-pad_r}' y2='{y:.1f}' "
-                     f"stroke='#2a3354' stroke-width='1'/>")
-        parts.append(f"<text x='{pad_l-6}' y='{y+3:.1f}' fill='#9aa6c4' "
+                     f"stroke='var(--m3-outline-variant)' stroke-width='1'/>")
+        parts.append(f"<text x='{pad_l-6}' y='{y+3:.1f}' fill='var(--m3-on-surface-variant)' "
                      f"font-size='10' text-anchor='end'>{yv:.0f}{y_label}</text>")
     parts.append(f"<line x1='{pad_l}' y1='{pad_t}' x2='{pad_l}' y2='{pad_t+plot_h}' "
-                 f"stroke='#46527a'/>")
+                 f"stroke='var(--m3-outline)'/>")
     parts.append(f"<line x1='{pad_l}' y1='{pad_t+plot_h}' x2='{width-pad_r}' "
-                 f"y2='{pad_t+plot_h}' stroke='#46527a'/>")
+                 f"y2='{pad_t+plot_h}' stroke='var(--m3-outline)'/>")
     for idx, (legend, vals, color) in enumerate(series):
         if len(vals) < 1:
             continue
@@ -192,7 +195,12 @@ def _svg_line_chart(series: List[Tuple[str, List[float], str]], width: int = 720
         lx = pad_l + 8
         ly = pad_t + 12 + idx * 14
         parts.append(f"<rect x='{lx}' y='{ly-8}' width='10' height='10' fill='{color}'/>")
-        parts.append(f"<text x='{lx+14}' y='{ly+1}' fill='#c7d0e6' font-size='11'>{legend}</text>")
+        parts.append(f"<text x='{lx+14}' y='{ly+1}' fill='var(--m3-on-surface)' font-size='11'>{legend}</text>")
+    for i in (anomaly_indices or []):
+        if n > 1 and 0 <= i < n:
+            x = pad_l + (plot_w * i / max(1, n - 1))
+            parts.append(f"<circle cx='{x:.1f}' cy='{pad_t+4:.1f}' r='4' fill='var(--m3-error)' "
+                         f"stroke='var(--m3-on-error)' stroke-width='1'><title>Anomaly at run {i+1}</title></circle>")
     parts.append("</svg>")
     return "".join(parts)
 
@@ -206,15 +214,19 @@ def trend_chart(runs: List[RunRecord], metric: str = "both") -> str:
     inv = [r.rag_invisibility_index for r in runs]
     series = []
     if metric in ("sov", "both"):
-        series.append(("Vector Share of Voice %", sov, "#1abc9c"))
+        series.append(("Vector Share of Voice %", sov, "var(--m3-tertiary)"))
     if metric in ("invisibility", "both"):
-        series.append(("RAG Invisibility Index %", inv, "#e67e22"))
-    svg = _svg_line_chart(series, y_max=100.0)
+        series.append(("RAG Invisibility Index %", inv, "var(--m3-primary)"))
+    anomalies = [i for i in range(1, len(sov))
+                 if abs(sov[i] - sov[i - 1]) >= 5 or abs(inv[i] - inv[i - 1]) >= 5]
+    svg = _svg_line_chart(series, y_max=100.0, anomaly_indices=anomalies)
+    legend = ('<p class="hint">Red markers flag runs where SoV or invisibility moved ≥5 points '
+              'from the previous run. Each point is a real audit.</p>') if anomalies else ""
     xticks = "".join(
-        f"<span style='flex:1;text-align:center;color:#9aa6c4;font-size:10px'>{l}</span>"
+        f"<span style='flex:1;text-align:center;color:var(--m3-on-surface-variant);font-size:10px'>{l}</span>"
         for l in labels
     )
-    return svg + f"<div style='display:flex;margin-left:44px'>{xticks}</div>"
+    return svg + legend + f"<div style='display:flex;margin-left:44px'>{xticks}</div>"
 
 
 def per_topic_trend_chart(runs: List[RunRecord], topic: str) -> str:
@@ -223,10 +235,10 @@ def per_topic_trend_chart(runs: List[RunRecord], topic: str) -> str:
     sov = [r.per_topic.get(topic, {}).get("sov", 0.0) for r in runs]
     inv = [r.per_topic.get(topic, {}).get("invisibility", 0.0) for r in runs]
     labels = [r.generated_at.strftime("%m-%d %H:%M") for r in runs]
-    series = [("SoV %", sov, "#1abc9c"), ("Invisibility %", inv, "#e67e22")]
+    series = [("SoV %", sov, "var(--m3-tertiary)"), ("Invisibility %", inv, "var(--m3-primary)")]
     svg = _svg_line_chart(series, y_max=100.0)
     xticks = "".join(
-        f"<span style='flex:1;text-align:center;color:#9aa6c4;font-size:10px'>{l}</span>"
+        f"<span style='flex:1;text-align:center;color:var(--m3-on-surface-variant);font-size:10px'>{l}</span>"
         for l in labels
     )
     return svg + f"<div style='display:flex;margin-left:44px'>{xticks}</div>"
@@ -300,7 +312,7 @@ def drift_alert(report: Dict, prev_sov: float = 0.0, threshold: float = 5.0) -> 
 
                 class _C:
                     drift_webhook_url = os.environ.get("SLACK_WEBHOOK_URL", "")
-                out["slack"] = post_slack_alert(_C(), f"RAG-EVDA drift: SoV {prev_sov}->{sov} (Δ{delta})")
+                out["slack"] = post_slack_alert(_C(), f"SOVRA drift: SoV {prev_sov}->{sov} (Δ{delta})")
             except Exception as exc:  # noqa: BLE001
                 out["slack"] = {"posted": False, "error": str(exc)}
         return out

@@ -30,7 +30,7 @@ def _parser_for(origin: str) -> urllib.robotparser.RobotFileParser | None:
         return None
 
 
-def allowed(url: str, user_agent: str = "RAG-EVDA") -> bool:
+def allowed(url: str, user_agent: str = "SOVRA") -> bool:
     """True if fetching ``url`` is allowed by the host robots.txt.
 
     Fail-open: unparseable URL, missing robots.txt, or fetch error -> True
@@ -49,7 +49,7 @@ def allowed(url: str, user_agent: str = "RAG-EVDA") -> bool:
         return True
 
 
-def filter_urls(urls: Iterable[str], user_agent: str = "RAG-EVDA") -> Tuple[List[str], List[str]]:
+def filter_urls(urls: Iterable[str], user_agent: str = "SOVRA") -> Tuple[List[str], List[str]]:
     ok: List[str] = []
     blocked: List[str] = []
     for u in urls or []:

@@ -32,6 +32,9 @@ def init(web_output: str) -> str:
         con.execute("""CREATE TABLE IF NOT EXISTS jobs (
             job_id TEXT PRIMARY KEY, status TEXT, progress INT, stage TEXT,
             dir TEXT, error TEXT, logs TEXT, created_at REAL, updated_at REAL)""")
+        cols = {r[1] for r in con.execute("PRAGMA table_info(jobs)")}
+        if "profile" not in cols:
+            con.execute("ALTER TABLE jobs ADD COLUMN profile TEXT")
         con.commit()
         con.close()
         return _DB
@@ -42,12 +45,15 @@ def _con():
     return sqlite3.connect(_DB)
 
 
-def create(job_id: str, job_dir: str) -> None:
+def create(job_id: str, job_dir: str, profile: Optional[Dict] = None) -> None:
     now = time.time()
     with _LOCK:
         con = _con()
-        con.execute("INSERT OR REPLACE INTO jobs VALUES (?,?,?,?,?,?,?,?,?)",
-                    (job_id, "queued", 2, "Queued", job_dir, "", "[]", now, now))
+        con.execute("INSERT OR REPLACE INTO jobs "
+                    "(job_id,status,progress,stage,dir,error,logs,created_at,updated_at,profile) "
+                    "VALUES (?,?,?,?,?,?,?,?,?,?)",
+                    (job_id, "queued", 2, "Queued", job_dir, "", "[]", now, now,
+                     json.dumps(profile or {})))
         con.commit()
         con.close()
 
@@ -83,18 +89,22 @@ def update(job_id: str, **kw) -> None:
 def get(job_id: str) -> Optional[Dict]:
     with _LOCK:
         con = _con()
-        row = con.execute("SELECT status,progress,stage,dir,error,logs FROM jobs WHERE job_id=?",
+        row = con.execute("SELECT status,progress,stage,dir,error,logs,profile FROM jobs WHERE job_id=?",
                           (job_id,)).fetchone()
         con.close()
     if not row:
         return None
-    status, progress, stage, d, error, logs = row
+    status, progress, stage, d, error, logs, profile = row
     try:
         log_list = json.loads(logs or "[]")
     except Exception:  # noqa: BLE001
         log_list = []
+    try:
+        profile_data = json.loads(profile or "{}") or None
+    except Exception:  # noqa: BLE001
+        profile_data = None
     return {"status": status, "progress": progress, "stage": stage,
-            "dir": d, "error": error, "logs": log_list}
+            "dir": d, "error": error, "logs": log_list, "profile": profile_data}
 
 
 def running_ids() -> List[str]:

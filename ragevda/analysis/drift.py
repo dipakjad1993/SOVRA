@@ -364,7 +364,7 @@ def send_alert_webhook(webhook_url: str, alerts: List[Dict], job_id: str) -> boo
         import httpx
         from ..utils import assert_url_allowed
         assert_url_allowed(webhook_url)
-        text = f"RAG-EVDA drift alerts ({job_id}): " + "; ".join(
+        text = f"SOVRA drift alerts ({job_id}): " + "; ".join(
             f"{a.get('topic')}: {a.get('reason')}" for a in alerts[:10])
         with httpx.Client(timeout=15) as c:
             r = c.post(webhook_url, json={"text": text})

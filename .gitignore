@@ -12,6 +12,7 @@ env/
 .ruff_cache/
 build/
 dist/
+ui_tests/baselines/
 
 # SOVRA runtime data (generated per-run, not source)
 ragevda_output/
