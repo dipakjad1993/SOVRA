@@ -130,7 +130,9 @@ def test_shell_a11y_on_every_page(client):
         assert 'class="skip-link"' in html, path
         assert 'aria-current="page"' in html, path
         assert 'id="shellTheme"' in html and 'id="shellDensity"' in html, path
-        assert ('scope="col"' in html or "scope='col'" in html or path == "/settings"), path
+        ths = html.count("<th")
+        scoped = html.count('scope="col"') + html.count("scope='col'")
+        assert scoped >= ths, (path, ths, scoped)
 
 
 def test_incremental_status_and_sse(client):
