@@ -13,6 +13,7 @@ env/
 build/
 dist/
 ui_tests/baselines/
+ui_tests/server.err
 
 # SOVRA runtime data (generated per-run, not source)
 ragevda_output/

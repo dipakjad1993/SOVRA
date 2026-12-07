@@ -10,7 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from ragevda import webapp
+pytest.importorskip("flask", reason="Flask needed for web UI route checks")
+from ragevda import webapp  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 INDEX = (ROOT / "ragevda" / "web_templates" / "index.html").read_text(encoding="utf-8")
