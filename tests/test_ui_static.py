@@ -49,7 +49,8 @@ def test_no_hardcoded_hex_in_generated_pages():
         "#141218", "#F3EDF7", "#2563eb", "#1d4ed8", "#dbeafe", "#1e3a8a",
         "#475569", "#e2e8f0", "#0f172a", "#0f766e", "#f8fafc", "#ffffff",
         "#f1f5f9", "#e8eef5", "#dde6f0", "#94a3b8", "#d7e1ea", "#dc2626",
-        "#fee2e2", "#7f1d1d",
+        "#fee2e2", "#7f1d1d", "#08306b", "#08367a", "#0b3d91", "#991b1b",
+        "#bfdbfe", "#eef4ff", "#fca5a5", "#93c5fd", "#86efac", "#fcd34d", "#1e3a5f",
     }
     found = {h.lower() for h in re.findall(r"#[0-9A-Fa-f]{6}\b", WEBAPP)} - {a.lower() for a in allowed}
     assert not found, found

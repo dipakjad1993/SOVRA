@@ -482,7 +482,7 @@ body.light,.light{--m3-primary:#2563eb;--m3-on-primary:#fff;--m3-primary-contain
   min-height:24px;display:inline-flex;align-items:center;color:var(--m3-on-surface-variant);background:transparent;
   border:1px solid transparent;font-family:inherit}
 .shell-nav a:hover,.shell-tool:hover{background:color-mix(in srgb,var(--m3-on-surface) 5%,transparent);color:var(--m3-on-surface)}
-.shell-nav a[aria-current="page"]{background:color-mix(in srgb,var(--m3-primary) 12%,transparent);color:var(--m3-primary)}
+.shell-nav a[aria-current="page"]{background:#dbeafe;color:#08306b;font-weight:700}
 .shell-tool{border-color:var(--m3-outline-variant);cursor:pointer}
 .shell-wrap{max-width:1400px;margin:0 auto;padding:24px 24px 32px}
 .shell-wrap:focus{outline:none}
@@ -1041,7 +1041,7 @@ def create_app() -> Flask:
                    "<form method='post' action='/demo-run' style='display:inline'>"
                    "<button type='submit' class='job-actions'>Run the offline demo</button></form>.</td></tr>")
         body = f"""
-        <div class="page-head"><div><p class="muted" style="margin:0 0 6px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;font-size:12px;">Operations</p><h2>Jobs</h2><p>Track audit execution, review outcomes, and reopen evidence reports. Every job is persistent and shareable.</p></div><div><a class="m3-btn" href="/">New audit</a></div></div>
+        <div class="page-head"><div><p class="muted" style="margin:0 0 6px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;font-size:12px;">Operations</p><h2>Jobs board</h2><p>Track audit execution, review outcomes, and reopen evidence reports. Every job is persistent and shareable.</p></div><div><a class="m3-btn" href="/">New audit</a></div></div>
         <p class="muted">Every queued, running, failed and completed audit in one place.
         Open a job to restore its working step; paste that URL into Slack to share a
         read-only view of a finished report.</p>
