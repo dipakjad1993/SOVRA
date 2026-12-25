@@ -131,12 +131,24 @@ def run_advanced(ctx, config, proximity_rows, citation_result,
         logger.warning("sentiment matrix skipped: %s", exc)
         result["sentiment_matrix"] = {"matrix": {}}
 
-    # 13. AI-crawler analytics (log path via env AI_CRAWLER_LOG).
+    # 13. AI-crawler analytics (config.crawler_logs.path, else AI_CRAWLER_LOG env).
     try:
         import os as _os
         from .crawler import analyze_crawler_logs
-        result["crawler"] = analyze_crawler_logs(
-            log_path=_os.environ.get("AI_CRAWLER_LOG", ""))
+        _cl = getattr(config, "crawler_logs", None) or {}
+        _cl_path = ""
+        if isinstance(_cl, dict) and _cl.get("enabled") and _cl.get("path"):
+            _cl_path = str(_cl.get("path"))
+        if not _cl_path:
+            _cl_path = _os.environ.get("AI_CRAWLER_LOG", "")
+        result["crawler"] = analyze_crawler_logs(log_path=_cl_path)
+        if isinstance(result["crawler"], dict):
+            result["crawler"]["configured"] = bool(_cl_path)
+            result["crawler"]["source"] = (
+                "config.crawler_logs.path" if (isinstance(_cl, dict)
+                                               and _cl.get("enabled")
+                                               and _cl.get("path"))
+                else "env:AI_CRAWLER_LOG" if _cl_path else "none")
     except Exception as exc:  # noqa: BLE001
         logger.warning("crawler analytics skipped: %s", exc)
         result["crawler"] = {"configured": False}
@@ -230,6 +242,43 @@ def run_advanced(ctx, config, proximity_rows, citation_result,
     except Exception as exc:  # noqa: BLE001
         logger.warning("volatility skipped: %s", exc)
         result["volatility"] = {"overall": {"status": "UNKNOWN"}, "citation_decay": []}
+
+    # 18. Signal ROI ledger (Ahrefs Brand Radar 2026 evidence joined to run
+    # metrics) — the CMO card that inverts the 2016 playbook with data.
+    try:
+        from .signal_roi import signal_roi_report
+        result["signal_roi"] = signal_roi_report(
+            {"citation_gap": citation_result}, config, docs=ctx.docs)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("signal ROI ledger skipped: %s", exc)
+        result["signal_roi"] = {"rows": [], "method": f"skipped: {exc}"}
+
+    # 19. Per-engine source-overlap Jaccard matrix (visibility is indexed by
+    # engine; organic rank does not imply AIO presence).
+    try:
+        from .overlap import overlap_matrix
+        result["overlap"] = overlap_matrix(
+            ctx.docs, list(getattr(config, "engine_matrix", []) or None or []))
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("overlap matrix skipped: %s", exc)
+        result["overlap"] = {"configured": False, "reason": f"skipped: {exc}"}
+
+    # 20. Category-ownership probability from drift history (Semrush 2026:
+    # owners hold #1 in 90.4% of month-over-month comparisons).
+    try:
+        from .ownership import ownership_report
+        result["ownership"] = ownership_report(result.get("drift"), config.target_brand)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("ownership score skipped: %s", exc)
+        result["ownership"] = {"rows": [], "method": f"skipped: {exc}"}
+
+    # 21. Channel caveats (Reddit API-vs-UI suppression, scope honesty).
+    try:
+        from .channel_caveats import channel_caveats
+        result["channel_caveats"] = channel_caveats(config)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("channel caveats skipped: %s", exc)
+        result["channel_caveats"] = {"caveats": [], "method": f"skipped: {exc}"}
 
     return result
 

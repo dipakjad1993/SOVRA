@@ -61,10 +61,64 @@ def build_action_plan(report: Dict, config) -> Dict:
         if "reddit" in d:
             reddit.append({"thread_domain": d,
                            "action": "post helpful non-promotional answer citing canonical page"})
+
+    # 2026 peer-page reorder: AI answers cite third-party/peer surfaces far
+    # more than classic link-building targets (75.2% of corporate citations are
+    # third-party; Reddit r=0.75, YouTube r=0.737 vs backlinks ~0, Ahrefs
+    # Brand Radar 75k brands). Rank outreach by peer-surface priority, not by
+    # raw domain authority, and carry an auditable reason per row.
+    def _peer_score(o: Dict) -> tuple:
+        d = str(o.get("domain", "")).lower()
+        if "reddit" in d or "forum" in d or "community" in d or "stackexchange" in d:
+            return (0, -int(o.get("unlinked_mentions", 0) or 0), d)
+        if "youtube" in d or "video" in d:
+            return (1, -int(o.get("unlinked_mentions", 0) or 0), d)
+        if any(k in d for k in ("review", "listicle", "best-", "compare", "g2", "capterra",
+                                "trustpilot", "reddit", "quora")):
+            return (2, -int(o.get("unlinked_mentions", 0) or 0), d)
+        if any(k in d for k in ("news", "press", "techcrunch", "forbes", "reuters",
+                                "analyst", "research", "bloomberg", "wsj")):
+            return (3, -int(o.get("unlinked_mentions", 0) or 0), d)
+        return (4, -int(o.get("unlinked_mentions", 0) or 0), d)
+
+    def _peer_reason(o: Dict) -> str:
+        d = str(o.get("domain", "")).lower()
+        if "reddit" in d or "forum" in d or "community" in d or "stackexchange" in d:
+            return ("peer community — highest AI visibility correlation "
+                    "(Reddit r=0.75 Ahrefs 2026; 44% AI Mode web-UI citations)")
+        if "youtube" in d or "video" in d:
+            return ("video/transcript surface — r=0.737 with AI visibility "
+                    "(Ahrefs Brand Radar 2026)")
+        if any(k in d for k in ("review", "listicle", "best-", "compare", "g2",
+                                "capterra", "trustpilot", "quora")):
+            return ("third-party comparison/listicle — 21.9% of AIO citations "
+                    "are listicles; 75.2% of corporate citations are third-party")
+        if any(k in d for k in ("news", "press", "techcrunch", "forbes", "reuters",
+                                "analyst", "research")):
+            return ("earned editorial/analyst corroboration — third-party "
+                    "authority (75.2% of AI corporate citations)")
+        return ("general unlinked mention — lower priority than peer/third-party "
+                "surfaces under 2026 AI citation evidence")
+
+    ranked_outreach = []
+    for o in sorted(outreach, key=_peer_score)[:15]:
+        ranked_outreach.append({**o, "peer_order_reason": _peer_reason(o)})
+
+    for n in new_content:
+        n["format_directives"] = [
+            "answer-first 20-40 word summary under the H2",
+            "numbered list / comparison table (listicles = 21.9% of AIO citations)",
+            "cite third-party corroboration, not just on-domain claims (75.2% third-party)",
+            "include dated 'Last updated' + dateModified (<30d content cited ~3.2x more)",
+            "embed a short transcript-rich video on the topic",
+        ]
+
     return {"new_content": new_content, "refreshes": refreshes,
             "reddit_engagement": reddit,
-            "outreach": outreach[:15], "wp_drafts": wp,
-            "method": "losing topics -> stubs; stale pages -> refresh; unlinked reddit -> engagement"}
+            "outreach": ranked_outreach, "wp_drafts": wp,
+            "method": ("losing topics -> stubs; stale pages -> refresh; "
+                       "unlinked Reddit -> engagement; outreach reordered by "
+                       "2026 peer/third-party citation surface priority")}
 
 
 def write_action_plan(out_dir: str, report: Dict, config) -> Dict[str, str]:

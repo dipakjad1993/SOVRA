@@ -81,7 +81,7 @@ DEFAULT_ENGINE_MATRIX = [
     "Gemini",
     "Claude",
     "Perplexity",
-    "Bing Copilot",
+    "Bing AI Mode",
     "Grok",
     "Meta AI",
     "DeepSeek",
@@ -92,7 +92,7 @@ LEGACY_ENGINE_MATRIX = [
     "SearchGPT",
     "Gemini",
     "Perplexity",
-    "Bing Copilot",
+    "Bing AI Mode",
 ]
 
 # Query-intent templates applied to each topic. Each intent captures a
@@ -180,6 +180,12 @@ class RunConfig:
     tight_binding_threshold: float = 0.75   # competitor "tightly bound"
     far_threshold: float = 0.50             # brand "far" from topic
     confidence_min_support: int = 3          # min entity mentions for "high" confidence
+    # Visibility blend weights (must sum to 1.0; validated in config_schema).
+    # proximity = mean entity-topic cosine; mention_share = entity mentions
+    # normalised against the LOUDEST entity (leader = 1.0), so the metric
+    # ceiling no longer moves with competitor count.
+    visibility_weights: Dict[str, float] = field(
+        default_factory=lambda: {"proximity": 0.7, "mention_share": 0.3})
 
     # --- Output ------------------------------------------------------------
     output_dir: str = "./ragevda_output"
@@ -224,7 +230,7 @@ class RunConfig:
     # real-time freshness on top of the searched corpus.
     content_feeds: List[str] = field(default_factory=list)
     # Search-engine scraping footprints: concrete source URLs per AI-engine
-    # surface (e.g. specific Google AI Overview / Bing Copilot citations or
+    # surface (e.g. specific Google AI Overview / Bing AI Mode citations or
     # Perplexity source links) to ingest separately instead of one blended SERP.
     # Each entry may be a bare URL or "engine|label|url" to tag its source.
     serp_footprints: List[str] = field(default_factory=list)

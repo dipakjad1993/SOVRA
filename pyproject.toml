@@ -53,10 +53,10 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/dipakjad1993/RAG-Corpus-Entity-Vector-Distance-Auditor"
-Repository = "https://github.com/dipakjad1993/RAG-Corpus-Entity-Vector-Distance-Auditor"
-Issues = "https://github.com/dipakjad1993/RAG-Corpus-Entity-Vector-Distance-Auditor/issues"
-Changelog = "https://github.com/dipakjad1993/RAG-Corpus-Entity-Vector-Distance-Auditor/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/dipakjad1993/SOVRA"
+Repository = "https://github.com/dipakjad1993/SOVRA"
+Issues = "https://github.com/dipakjad1993/SOVRA/issues"
+Changelog = "https://github.com/dipakjad1993/SOVRA/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 dev = [

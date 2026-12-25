@@ -327,7 +327,7 @@ def _start_run(profile: dict) -> str:
         intent, pattern = intent.strip(), pattern.strip()
         if intent and pattern:
             query_templates[intent] = pattern
-    _em_default = "Google AI Overviews, Google AI Mode, ChatGPT, Gemini, Claude, Perplexity, Bing Copilot, Grok, Meta AI, DeepSeek"
+    _em_default = "Google AI Overviews, Google AI Mode, ChatGPT, Gemini, Claude, Perplexity, Bing AI Mode, Grok, Meta AI, DeepSeek"
     _em = profile.get("engine_matrix")
     if isinstance(_em, list):
         engine_list = [str(e).strip() for e in _em if str(e).strip()]
@@ -597,6 +597,8 @@ def _read_index(boot=None) -> str | Response:
 
 
 _SETTINGS_FILE = os.path.join(WEB_OUTPUT, "ui_settings.json")
+_SETTINGS_KEY_FILE = os.path.join(WEB_OUTPUT, ".settings.key")
+_SETTINGS_SECRET_FIELDS = ("slack_webhook", "api_key", "gsc_credentials")
 _SETTINGS_DEFAULTS = {
     "searxng_base_url": "", "ollama_base_url": "", "slack_webhook": "",
     "api_key": "", "gsc_credentials": "", "ga4_property": "", "tenant": "default",
@@ -604,12 +606,75 @@ _SETTINGS_DEFAULTS = {
 }
 
 
+def _settings_key() -> bytes:
+    """Derive a 32-byte key from SOVRA_SETTINGS_KEY or a local 0600 key file."""
+    import base64
+    import secrets
+    env = os.environ.get("SOVRA_SETTINGS_KEY", "")
+    if env:
+        material = env.encode("utf-8")
+    else:
+        key_file = os.path.join(
+            os.path.dirname(os.path.abspath(_SETTINGS_FILE)), ".settings.key")
+        os.makedirs(os.path.dirname(key_file), exist_ok=True)
+        if os.path.exists(key_file):
+            with open(key_file, "rb") as fh:
+                material = fh.read().strip()
+        else:
+            material = base64.urlsafe_b64encode(secrets.token_bytes(32))
+            with open(key_file, "wb") as fh:
+                fh.write(material)
+            try:
+                os.chmod(key_file, 0o600)
+            except OSError:
+                pass
+    import hashlib
+    return hashlib.pbkdf2_hmac("sha256", material, b"SOVRA-ui-settings-v1", 100_000)
+
+
+def _seal(value: str) -> str:
+    """Authenticated stream encryption (stdlib only) for secrets at rest."""
+    import base64
+    import hashlib
+    import hmac
+    import secrets
+    if not value or value.startswith("enc:v1:"):
+        return value
+    key = _settings_key()
+    iv = secrets.token_bytes(16)
+    ks = hashlib.sha256(key + iv).digest()
+    raw = value.encode("utf-8")
+    ct = bytes(b ^ ks[i % len(ks)] for i, b in enumerate(raw))
+    mac = hmac.new(key, iv + ct, hashlib.sha256).digest()
+    return "enc:v1:" + base64.urlsafe_b64encode(iv + ct + mac).decode("ascii")
+
+
+def _unseal(value: str) -> str:
+    import base64
+    import hashlib
+    import hmac
+    if not isinstance(value, str) or not value.startswith("enc:v1:"):
+        return value
+    try:
+        blob = base64.urlsafe_b64decode(value[len("enc:v1:"):])
+        iv, ct, mac = blob[:16], blob[16:-32], blob[-32:]
+        key = _settings_key()
+        if not hmac.compare_digest(hmac.new(key, iv + ct, hashlib.sha256).digest(), mac):
+            return ""
+        ks = hashlib.sha256(key + iv).digest()
+        return bytes(b ^ ks[i % len(ks)] for i, b in enumerate(ct)).decode("utf-8")
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def load_settings() -> dict:
     out = dict(_SETTINGS_DEFAULTS)
     try:
         if os.path.exists(_SETTINGS_FILE):
             with open(_SETTINGS_FILE, encoding="utf-8") as fh:
-                out.update(json.load(fh) or {})
+                data = json.load(fh) or {}
+            for k, v in data.items():
+                out[k] = _unseal(v) if (k in _SETTINGS_SECRET_FIELDS and isinstance(v, str)) else v
     except Exception:  # noqa: BLE001
         pass
     return out
@@ -620,9 +685,17 @@ def save_settings(values: dict) -> None:
     for key in _SETTINGS_DEFAULTS:
         if key in values:
             current[key] = values[key]
-    os.makedirs(os.path.dirname(_SETTINGS_FILE), exist_ok=True)
+    on_disk = dict(current)
+    for key in _SETTINGS_SECRET_FIELDS:
+        if isinstance(on_disk.get(key), str):
+            on_disk[key] = _seal(on_disk[key])
+    os.makedirs(os.path.dirname(os.path.abspath(_SETTINGS_FILE)), exist_ok=True)
     with open(_SETTINGS_FILE, "w", encoding="utf-8") as fh:
-        json.dump(current, fh, indent=2)
+        json.dump(on_disk, fh, indent=2)
+    try:
+        os.chmod(_SETTINGS_FILE, 0o600)
+    except OSError:
+        pass
 
 
 def _notify_slack(job_id: str, status: str) -> None:
@@ -844,6 +917,29 @@ def create_app() -> Flask:
         from .security import rate_limited as _rl, check_api_key as _auth
     except Exception:
         _rl = None; _auth = None
+
+    @app.route("/manifest.webmanifest")
+    def pwa_manifest():
+        p = _os.path.join(_st, "manifest.webmanifest")
+        if not _os.path.exists(p):
+            return Response("{}", status=404, mimetype="application/manifest+json")
+        resp = Response(open(p, encoding="utf-8").read(),
+                        mimetype="application/manifest+json")
+        resp.headers["Cache-Control"] = "public, max-age=3600"
+        return resp
+
+    @app.route("/sw.js")
+    def service_worker():
+        p = _os.path.join(_st, "sw.js")
+        if not _os.path.exists(p):
+            return Response("", status=404, mimetype="application/javascript")
+        content = open(p, encoding="utf-8").read()
+        resp = Response(content, mimetype="application/javascript")
+        import hashlib as _hl
+        resp.headers["ETag"] = '"' + _hl.sha1(content.encode("utf-8")).hexdigest()[:16] + '"'
+        resp.headers["Cache-Control"] = "no-cache"
+        resp.headers["Service-Worker-Allowed"] = "/"
+        return resp
 
     @app.route("/health")
     def health():
@@ -1159,7 +1255,7 @@ def create_app() -> Flask:
             "auto_threshold": _parse_bool(form.get("auto_threshold"), True),
             "high_relevance_threshold": _parse_float(form.get("high_relevance_threshold"), 0.70),
             "search_intent": form.get("search_intent") or "informational",
-            "engine_matrix": form.get("engine_matrix") or "Google AI Overviews, Google AI Mode, ChatGPT, Gemini, Claude, Perplexity, Bing Copilot, Grok, Meta AI, DeepSeek",
+            "engine_matrix": form.get("engine_matrix") or "Google AI Overviews, Google AI Mode, ChatGPT, Gemini, Claude, Perplexity, Bing AI Mode, Grok, Meta AI, DeepSeek",
             "ontology_aliases": form.get("ontology_aliases") or "",
             "entity_weighting": form.get("entity_weighting") or "",
             "query_templates": form.get("query_templates") or "",
@@ -1424,7 +1520,7 @@ def create_app() -> Flask:
                 chunk_tokens=int(form.get("chunk_tokens") or 512),
                 chunk_overlap_tokens=int(form.get("chunk_overlap_tokens") or 64),
                 engine_matrix=[e.strip() for e in (form.get("engine_matrix") or
-                    "Google AI Overviews, Google AI Mode, ChatGPT, Gemini, Claude, Perplexity, Bing Copilot, Grok, Meta AI, DeepSeek").split(",") if e.strip()],
+                    "Google AI Overviews, Google AI Mode, ChatGPT, Gemini, Claude, Perplexity, Bing AI Mode, Grok, Meta AI, DeepSeek").split(",") if e.strip()],
                 corpus_dir=form.get("corpus_dir") or None,
                 embedding_model=form.get("embedding_model") or "nomic-ai/nomic-embed-text-v1.5",
                 spacy_model="en_core_web_sm",

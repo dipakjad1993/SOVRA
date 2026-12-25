@@ -1,0 +1,13 @@
+{
+  "name": "SOVRA — Share of Voice & Retrieval Audit",
+  "short_name": "SOVRA",
+  "description": "2026 generative engine visibility and category ownership workbench",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#141218",
+  "theme_color": "#141218",
+  "icons": [
+    {"src": "/static/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}
+  ]
+}

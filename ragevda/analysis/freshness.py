@@ -202,6 +202,28 @@ def validate_freshness(docs) -> Dict:
               "D" if composite >= 60 else
               "F"))
 
+    # 2026 freshness GATE (scored, not a footnote): sources <=30 days old are
+    # cited ~3.2x more in AI answers (freshness <30d = 3.2x, SCOPE_2026).
+    # The gate scores the corpus on that exact boundary and fails loudly when
+    # too little of the evidence base is current.
+    fresh_pct_num = (fresh / n * 100.0) if n else 0.0
+    gate_target_pct = 40.0
+    freshness_gate = {
+        "rule": "share of harvested sources <=30 days old (AI answers cite <30d content ~3.2x more)",
+        "fresh_le_30d_pct": round(fresh_pct_num, 1),
+        "target_pct": gate_target_pct,
+        "boost_multiplier_evidence": 3.2,
+        "evidence_source": "SOVRA docs/SCOPE_2026.md (US AIO freshness baseline)",
+        "score": round(fresh_pct_num, 1),
+        "pass": fresh_pct_num >= gate_target_pct,
+        "status": ("PASS" if fresh_pct_num >= gate_target_pct else
+                   "FAIL" if n and fresh_pct_num < gate_target_pct * 0.5 else
+                   "WATCH"),
+        "action": (None if fresh_pct_num >= gate_target_pct else
+                   "refresh or re-publish priority-topic pages; add news/RSS "
+                   "feeds (content_feeds) so the corpus keeps a current spine"),
+    }
+
     summary = {
         "total_sources": n,
         "live_pct": round(live / n * 100.0, 1) if n else 0.0,
@@ -216,11 +238,14 @@ def validate_freshness(docs) -> Dict:
         "mean_age_days": round(sum(ages) / len(ages), 1) if ages else None,
         "freshness_composite": round(composite, 1),
         "freshness_grade": grade,
+        "freshness_gate": freshness_gate,
         "validated_at": now.isoformat(),
         "method": ("age estimated from real Last-Modified/Date headers or "
                    "schema.org/meta dates in the fetched HTML; liveness from "
                    "the live HTTP status; all fields read verbatim from the "
-                   "live response. Grade = 0.6*Live + 0.3*Current + 0.1*AgeKnown."),
+                   "live response. Grade = 0.6*Live + 0.3*Current + 0.1*AgeKnown. "
+                   "Gate = share of sources <=30d vs 40% target (3.2x citation "
+                   "boost evidence)."),
     }
 
     return {

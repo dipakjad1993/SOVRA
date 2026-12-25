@@ -163,6 +163,64 @@ def generate_rag_brief(report: Dict) -> str:
         for ent, words in list(sm["word_association"].items())[:6]:
             top = ", ".join(w.get("word", "") for w in (words or [])[:8])
             brief.append(f"- **{ent}**: {top}")
+
+    # ---- 2026 source-shape directives + video briefs ----
+    roi = adv.get("signal_roi", {}) or {}
+    youtube_row = next((r for r in (roi.get("rows") or [])
+                        if r.get("signal") == "youtube"), {})
+    third_party_row = next((r for r in (roi.get("rows") or [])
+                            if r.get("signal") == "third_party_corporate"), {})
+    brief += [
+        "", "## Format directives (2026 source-shape evidence)", "",
+        "Visibility is a multi-surface retrieval outcome, not a page-rank outcome.",
+        "Shape every priority page to the formats AI answers actually cite:",
+        "",
+        "1. **Listicles & structured comparisons** — listicles account for 21.9% of "
+        "AI Overview citations; lead with a scannable numbered list or "
+        "comparison table (entity × attribute × source) and a one-line "
+        "answer-first summary beneath every H2.",
+        "2. **Third-party corroboration over self-published claims** — 75.2% of "
+        "corporate AI citations come from third-party pages (industry press, "
+        "analyst write-ups, community threads), not the brand's own site. "
+        + (f"Your measured third-party coverage: {third_party_row.get('your_value', 'n/a')} "
+           f"{third_party_row.get('your_unit', '')}. "
+           if third_party_row else "")
+        + "Pitch the evidence to independent publishers; do not just publish on-domain.",
+        "3. **Entity co-occurrence in tight windows** — keep brand + category "
+        "terms + comparison competitors within the same retrieval chunk "
+        "(see the per-topic token actions above).",
+        "4. **Freshness spine (<30 days)** — sources under 30 days old are cited "
+        "~3.2x more in AI answers; add a dated changelog/update block to each "
+        "priority page and keep a current RSS/news feed in the corpus.",
+        "5. **Engine-indexed measurement** — organic rank does not imply AI "
+        "presence (organic↔AIO Jaccard 0.11-0.18, 53% of AIO-cited domains "
+        "outside the organic top-10). Check advanced.overlap before assuming "
+        "a Google win transfers to ChatGPT/Perplexity/AI Mode.",
+        "",
+        "## Video briefs (YouTube / transcript surface)", "",
+        f"YouTube is the single strongest measured brand-visibility signal in "
+        f"Ahrefs Brand Radar 2026 (75,000 brands: r={youtube_row.get('correlation', 0.737):.3f} "
+        "vs web mentions 0.656-0.709 and backlinks ~0). YouTube transcripts "
+        "are ingested as vector evidence; publish short, transcript-rich videos "
+        "for the top displacement topics:",
+        "",
+    ]
+    for d in prioritized[:5]:
+        topic = d.get("topic", "")
+        brief += [
+            f"### Video: {topic}",
+            f"- **Hook (0-15s):** state the exact question '{topic}' in natural "
+            f"language, then answer it in one sentence.",
+            f"- **Body (15-90s):** compare **{brand}** with "
+            f"{d.get('leading_competitor') or 'leading competitors'} on concrete "
+            f"attributes; say the entity names aloud (transcript = indexable text).",
+            "- **Transcript requirements:** include the topic phrase, brand name, "
+            "and competitor names verbatim; add chapter timestamps and a "
+            "written summary in the description.",
+            f"- **Distribution:** embed on the {topic} pillar page AND publish "
+            f"natively to YouTube; cite the video URL in third-party roundups.",
+            "",
+        ]
     return "\n".join(brief)
 
 

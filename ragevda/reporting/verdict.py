@@ -33,6 +33,15 @@ def compute_exec_verdict(report: Dict, brand: str = "") -> Dict:
     eeat = adv.get("eeat", {}) or {}
     eeat_avg = eeat.get("avg_score")
     drift_alerts = ((adv.get("drift", {}) or {}).get("alerts", []) or [])
+    ledgers = (brand_row or {}).get("sov_ledgers", {}) or {}
+    mention_sov = float(ledgers.get("mention_sov_pct", 0.0) or 0.0)
+    citation_sov = float(ledgers.get("citation_sov_pct", 0.0) or 0.0)
+    linked_sov = float(ledgers.get("linked_sov_pct", 0.0) or 0.0)
+    ownership = adv.get("ownership", {}) or {}
+    own_prob = ownership.get("mean_ownership_probability")
+    roi = adv.get("signal_roi", {}) or {}
+    from ..analysis.signal_roi import top_levers
+    lever = (top_levers(roi, 1) or [{}])[0]
 
     # Verdict ladder (auditable thresholds, documented in docs/EXEC_VERDICT.md).
     if visibility >= 60 and invis <= 25 and delta >= 0:
@@ -57,6 +66,24 @@ def compute_exec_verdict(report: Dict, brand: str = "") -> Dict:
                     f"(#{position or '–'}, {invis:.0f}% invisible, SoV {sov:.0f}%) — "
                     f"neck-and-neck with the median competitor.")
 
+    unlinked_pct = (100.0 * max(0, mentions - linked) / mentions) if mentions else 0.0
+    economic_outcome = (
+        f"Visibility {visibility:.1f} is the means, not the outcome. "
+        f"Three ledgers: mention SoV {mention_sov:.1f}% / citation SoV "
+        f"{citation_sov:.1f}% / linked SoV {linked_sov:.1f}% "
+        f"({unlinked_pct:.1f}% of brand mentions carry no domain link — "
+        f"BuzzStream 2026: 23.1% mention+citation; DataForSEO: 27.3% "
+        f"ChatGPT answers citation-free). "
+        + (f"Category-ownership probability {own_prob:.0%} "
+           "(Semrush 2026: owners retain #1 in 90.4% of MoM comparisons). "
+           if isinstance(own_prob, (int, float)) else "")
+        + (f"Highest-leverage lever: {lever.get('signal', '')} "
+           f"(r={lever.get('correlation', 0):.2f}, "
+           f"{str(lever.get('verdict', '')).split(' — ')[0]})."
+           if lever.get("signal") else
+           "No measured lever gap — sustain evidence-backed investment.")
+    )
+
     return {
         "brand": brand,
         "visibility": round(visibility, 1),
@@ -64,6 +91,11 @@ def compute_exec_verdict(report: Dict, brand: str = "") -> Dict:
         "mentions": mentions,
         "citations_linked": linked,
         "citations_unlinked": max(0, mentions - linked),
+        "sov_ledgers": {
+            "mention_sov_pct": round(mention_sov, 1),
+            "citation_sov_pct": round(citation_sov, 1),
+            "linked_sov_pct": round(linked_sov, 1),
+        },
         "delta_vs_median": round(delta, 1),
         "invisibility_pct": round(invis, 1),
         "sov_pct": round(sov, 1),
@@ -72,7 +104,11 @@ def compute_exec_verdict(report: Dict, brand: str = "") -> Dict:
         "verdict": verdict,
         "tone": tone,
         "sentence": sentence,
-        "method": ("visibility=100*(0.7*mean_proximity+0.3*mention_share); "
-                   "position=rank; delta=brand-competitor_median; "
-                   "invisibility=% high-relevance docs without brand"),
+        "economic_outcome": economic_outcome,
+        "method": ("visibility=100*(w_prox*mean_proximity+w_mention*mention_share_norm) "
+                   "per config.visibility_weights; position=rank; "
+                   "delta=brand-competitor_median; "
+                   "invisibility=% high-relevance docs without brand; "
+                   "ledgers=weighted share of docs mentioning / citing / "
+                   "domain-linking the brand"),
     }

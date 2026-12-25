@@ -2,6 +2,46 @@
 
 All notable changes to SOVRA. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [Unreleased]
+### Added
+- 2026 GEO evidence layer: `analysis/signal_roi.py` (Ahrefs Brand Radar 75k
+  brands), `analysis/overlap.py` (per-engine Jaccard matrix),
+  `analysis/ownership.py` (category-ownership probability from drift history),
+  `analysis/channel_caveats.py` (Reddit API-vs-UI access-channel bias).
+- `schema_version` (3.1.0) on every report + CI guard
+  (`tests/test_schema_version.py`); `DriftStore.competitor_max_sov` history
+  column with automatic DuckDB migration.
+- Configurable `visibility_weights` in `RunConfig` / `config_schema.py`;
+  three SoV ledgers (mention / citation / linked) in the visibility table and
+  executive verdict `economic_outcome` line.
+- Scored `<30d` freshness gate (3.2x citation boost), format + video briefs,
+  peer-page reordering of off-page targets.
+- ETag/Last-Modified conditional GET cache, 32-band LSH near-duplicate index,
+  PWA manifest + service worker, encrypted UI settings at rest.
+- v2.1.0 LITE profile: `Dockerfile.render` + `requirements.render.txt` +
+  `render.yaml` (CPU-only torch, MiniLM-90MB, reranker/hybrid OFF, lazy
+  reportlab + webapp imports, 1×2 gunicorn, model-free `/health`).
+- 10-engine tracking matrix; `RunConfig.lite_profile()` / `full_profile()` /
+  `apply_env_overrides()`.
+- `analysis/visibility.py` (Visibility 0–100, Position, Mentions-vs-Citations,
+  median delta), `analysis/fanout.py`, `analysis/citation_funnel.py`,
+  `analysis/sentiment_matrix.py`, `analysis/crawler.py`,
+  `eval/factcheck.py` (gate fixes), `reporting/action_plan.py`
+  (+ `wp_drafts/`), `reporting/looker.py`, WebMCP manifests.
+- GSC Generative-AI + GA4 Data API attribution wired (fail-open);
+  responsive single-column mobile CSS; deeper `rag_content_brief.md`.
+
+### Fixed
+- Concurrent audits no longer cross-contaminate logs/progress (single-flight
+  engine: one audit at a time, friendly busy message naming the running job).
+- Light mode now re-renders every color (app-bar, console, focus rings used
+  baked dark values); `color-scheme` added for native controls.
+- M3 Expressive polish: Pixel-first type stack (`Google Sans` → bundled
+  Roboto Flex fallback), 20–28px cards with hover lift, spring-eased buttons.
+- Auto-Detect entity hygiene: camelCase splits, generic nouns (`Funding`),
+  CTA phrases (`Discover …`), possessive fragments, and brand-stem overlap
+  rejected from competitor suggestions; brand-family containment fixed.
+
 ## [3.0.0] — 2026-12-03 — SOVRA rebrand
 
 ### Added
@@ -93,32 +133,6 @@ All notable changes to SOVRA. Format follows [Keep a Changelog](https://keepacha
 - UGC time-box: `RAGEVDA_UGC_TIMEOUT` (default 90s) with 5 seed queries per
   source (was 20/15/10); reddit → youtube → tiktok degrade gracefully on
   budget exhaustion instead of freezing the audit.
-
-## [Unreleased]
-### Added
-- v2.1.0 LITE profile: `Dockerfile.render` + `requirements.render.txt` +
-  `render.yaml` (CPU-only torch, MiniLM-90MB, reranker/hybrid OFF, lazy
-  reportlab + webapp imports, 1×2 gunicorn, model-free `/health`).
-- 10-engine tracking matrix; `RunConfig.lite_profile()` / `full_profile()` /
-  `apply_env_overrides()`.
-- `analysis/visibility.py` (Visibility 0–100, Position, Mentions-vs-Citations,
-  median delta), `analysis/fanout.py`, `analysis/citation_funnel.py`,
-  `analysis/sentiment_matrix.py`, `analysis/crawler.py`,
-  `eval/factcheck.py` (gate fixes), `reporting/action_plan.py`
-  (+ `wp_drafts/`), `reporting/looker.py`, WebMCP manifests.
-- GSC Generative-AI + GA4 Data API attribution wired (fail-open);
-  responsive single-column mobile CSS; deeper `rag_content_brief.md`.
-
-### Fixed
-- Concurrent audits no longer cross-contaminate logs/progress (single-flight
-  engine: one audit at a time, friendly busy message naming the running job).
-- Light mode now re-renders every color (app-bar, console, focus rings used
-  baked dark values); `color-scheme` added for native controls.
-- M3 Expressive polish: Pixel-first type stack (`Google Sans` → bundled
-  Roboto Flex fallback), 20–28px cards with hover lift, spring-eased buttons.
-- Auto-Detect entity hygiene: camelCase splits, generic nouns (`Funding`),
-  CTA phrases (`Discover …`), possessive fragments, and brand-stem overlap
-  rejected from competitor suggestions; brand-family containment fixed.
 
 ## [1.3.0] — 2026-09-12 — Enterprise experience release
 

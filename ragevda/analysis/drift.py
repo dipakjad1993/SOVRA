@@ -56,9 +56,20 @@ class DriftStore:
                 invisibility_pct DOUBLE,
                 sov_pct DOUBLE,
                 threshold DOUBLE,
-                relevant_docs INTEGER
+                relevant_docs INTEGER,
+                competitor_max_sov DOUBLE
             )
         """)
+        # Migration: DBs created before the ownership feature lack the column.
+        try:
+            cols = {r[0] for r in self.con.execute(
+                "SELECT column_name FROM information_schema.columns "
+                "WHERE table_name='drift_snapshots'").fetchall()}
+            if "competitor_max_sov" not in cols:
+                self.con.execute(
+                    "ALTER TABLE drift_snapshots ADD COLUMN competitor_max_sov DOUBLE")
+        except Exception:  # noqa: BLE001
+            pass
         self.con.execute("""
             CREATE INDEX IF NOT EXISTS idx_drift_brand_topic
             ON drift_snapshots(brand, topic, generated_at)
@@ -74,13 +85,15 @@ class DriftStore:
              float(t.get("topic_invisibility_pct", 0.0)),
              float(t.get("vector_share_of_voice_pct", 0.0)),
              float(t.get("threshold_used", 0.0)),
-             int(t.get("relevant_docs", 0)))
+             int(t.get("relevant_docs", 0)),
+             (float(t["competitor_max_sov"])
+              if t.get("competitor_max_sov") is not None else None))
             for t in per_topic
         ]
         if not rows:
             return
         self.con.executemany(
-            "INSERT INTO drift_snapshots VALUES (?,?,?,?,?,?,?,?,?)", rows)
+            "INSERT INTO drift_snapshots VALUES (?,?,?,?,?,?,?,?,?,?)", rows)
 
     def latest_for(self, brand: str, topic: str,
                    exclude_job: Optional[str] = None) -> Optional[Dict]:
@@ -108,13 +121,14 @@ class DriftStore:
         if not self.available:
             return []
         rows = self.con.execute(
-            "SELECT job_id, generated_at, proximity, invisibility_pct, sov_pct "
-            "FROM drift_snapshots WHERE brand=? AND topic=? "
+            "SELECT job_id, generated_at, proximity, invisibility_pct, sov_pct, "
+            "competitor_max_sov FROM drift_snapshots WHERE brand=? AND topic=? "
             "ORDER BY generated_at DESC LIMIT ?",
             [brand, topic, limit]).fetchall()
         return [
             {"job_id": r[0], "generated_at": r[1], "proximity": r[2],
-             "invisibility_pct": r[3], "sov_pct": r[4]}
+             "invisibility_pct": r[3], "sov_pct": r[4],
+             "competitor_max_sov": r[5]}
             for r in rows
         ]
 
@@ -124,13 +138,13 @@ class DriftStore:
             return []
         rows = self.con.execute(
             "SELECT job_id, generated_at, proximity, invisibility_pct, sov_pct, "
-            "relevant_docs FROM drift_snapshots WHERE brand=? AND topic=? "
-            "ORDER BY generated_at ASC",
+            "relevant_docs, competitor_max_sov FROM drift_snapshots "
+            "WHERE brand=? AND topic=? ORDER BY generated_at ASC",
             [brand, topic]).fetchall()
         return [
             {"job_id": r[0], "generated_at": r[1], "proximity": r[2],
              "invisibility_pct": r[3], "sov_pct": r[4],
-             "relevant_docs": r[5]}
+             "relevant_docs": r[5], "competitor_max_sov": r[6]}
             for r in rows
         ]
 
@@ -224,6 +238,30 @@ def compute_drift(store: DriftStore, job_id: str, generated_at: str,
         if r["entity"] == brand:
             prox_by_topic[r["topic"]] = r["proximity"]
 
+    # Weighted per-competitor SoV (same math as invisibility.py) so each
+    # snapshot also records the STRONGEST competitor's share — the input the
+    # ownership-protection score needs across runs.
+    weight_map: Dict[str, float] = {}
+    for k, v in (getattr(config, "entity_weighting", {}) or {}).items():
+        try:
+            weight_map[str(k).lower()] = float(v or 1.0)
+        except (TypeError, ValueError):
+            weight_map[str(k).lower()] = 1.0
+    brand_w = weight_map.get(brand.lower(), 1.0)
+
+    def _comp_max_sov(t: Dict) -> Optional[float]:
+        breakdown = t.get("competitor_breakdown") or {}
+        w_brand = brand_w * float(t.get("brand_present_docs", 0) or 0)
+        w_comp_total = 0.0
+        for comp, n in breakdown.items():
+            w_comp_total += weight_map.get(str(comp).lower(), 1.0) * float(n or 0)
+        denom = w_brand + w_comp_total
+        if denom <= 0:
+            return None
+        w_max = max((weight_map.get(str(c).lower(), 1.0) * float(n or 0)
+                     for c, n in breakdown.items()), default=0.0)
+        return round(w_max / denom * 100.0, 3)
+
     snap: List[Dict] = []
     for t in invisibility_topic:
         snap.append({
@@ -233,6 +271,7 @@ def compute_drift(store: DriftStore, job_id: str, generated_at: str,
             "vector_share_of_voice_pct": t.get("vector_share_of_voice_pct", 0.0),
             "threshold_used": t.get("threshold_used", 0.0),
             "relevant_docs": t.get("relevant_docs", 0),
+            "competitor_max_sov": _comp_max_sov(t),
         })
 
     store.snapshot(job_id, generated_at, brand, snap)
@@ -248,11 +287,14 @@ def compute_drift(store: DriftStore, job_id: str, generated_at: str,
         hist_prox = [h["proximity"] for h in history]
         hist_inv = [h["invisibility_pct"] for h in history]
         hist_sov = [h["sov_pct"] for h in history]
+        hist_comp = [h.get("competitor_max_sov") for h in history
+                     if h.get("competitor_max_sov") is not None]
         entry = {
             "topic": s["topic"],
             "proximity": round(s["proximity"], 4),
             "invisibility_pct": s["topic_invisibility_pct"],
             "sov_pct": s["vector_share_of_voice_pct"],
+            "competitor_max_sov": s.get("competitor_max_sov"),
             "relevant_docs": s["relevant_docs"],
             "proximity_delta": 0.0,
             "invisibility_delta": 0.0,
@@ -260,6 +302,8 @@ def compute_drift(store: DriftStore, job_id: str, generated_at: str,
             "has_prior": bool(prior),
             "prior_generated_at": prior["generated_at"] if prior else None,
             "data_points": len(history),
+            "sov_history": [round(v, 3) for v in hist_sov],
+            "competitor_sov_history": [round(v, 3) for v in hist_comp],
             "trend_proximity_per_run": round(_linear_trend(hist_prox), 4),
             "trend_invisibility_per_run": round(_linear_trend(hist_inv), 3),
             "trend_sov_per_run": round(_linear_trend(hist_sov), 3),

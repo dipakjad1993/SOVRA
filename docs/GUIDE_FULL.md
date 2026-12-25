@@ -1,17 +1,15 @@
 # SOVRA — Know your share of voice before the answer is written.
 
-![CI](https://github.com/dipakjad1993/RAG-Corpus-Entity-Vector-Distance-Auditor/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/dipakjad1993/SOVRA/actions/workflows/ci.yml/badge.svg)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![License: MIT](https://img.shields.io/badge/License-MIT-green)
 ![Local-only](https://img.shields.io/badge/LLM-100%25%20local-orange)
 ![Version](https://img.shields.io/badge/version-3.0.0-black)
-[![Live demo](https://img.shields.io/badge/demo-live%20on%20Render-brightgreen)](https://rag-corpus-entity-vector-distance-auditor.onrender.com/)
 
-> **Try it live:** https://rag-corpus-entity-vector-distance-auditor.onrender.com/
-> (full enterprise UI — 11 inputs, Auto-Detect, Deep Analysis, Outputs hub).
-
+> **No-wait sample:** `docs/sample_dashboard/` (static redacted report, no server).
+>
 > **A zero-cost, fully-local intelligence engine that decodes how modern AI search
-> engines (ChatGPT, Gemini, Claude, Perplexity, Copilot, Grok, Meta AI, DeepSeek,
+> engines (ChatGPT, Gemini, Claude, Perplexity, Bing AI Mode, Grok, Meta AI, DeepSeek,
 > Google AI Overviews, Google AI Mode) semantically perceive a brand relative
 > to its competitors inside a retrieval-augmented generation (RAG) corpus —
 > and tells you exactly what to publish to change that perception.**
@@ -548,8 +546,6 @@ uvicorn ragevda.api:app --host 127.0.0.1 --port 9000
 
 ### Deploy on Render (Docker) — LITE (free 512MB) vs FULL
 
-**Live deployment:** https://rag-corpus-entity-vector-distance-auditor.onrender.com/
-
 Two images, one codebase:
 
 | | LITE (free tier / any gadget) | FULL (paid Starter 2GB+ / local) |
@@ -644,7 +640,7 @@ report = run(cfg)
 | `chunk_tokens` / `chunk_overlap_tokens` | `int` | RAG window simulator (default 512 / 64). |
 | `target_entity_density` | `float` (default 0.015) | Fraction of a window the brand should occupy to displace a competitor. |
 | `top_k_retrieval` | `int` (default 5) | Retrieval depth simulated. |
-| `engine_matrix` | `List[str]` | Engines scored: Google AI Overviews, SearchGPT, Gemini, Perplexity, Bing Copilot. |
+| `engine_matrix` | `List[str]` | Engines scored: Google AI Overviews, SearchGPT, Gemini, Perplexity, Bing AI Mode. |
 | `drift_history_keep` | `int` (default 60) | Number of historical runs retained for drift. |
 | `ollama_base_url` / `ollama_model` / `use_llm` | — | Local Ollama gap-analysis engine (e.g. `http://localhost:11434` / `llama3`). |
 | `synthetic_query_count` | `int` (default 12) | Number of reverse-engineered retrieval queries. |
@@ -1169,7 +1165,7 @@ engine_matrix:
   - "SearchGPT"
   - "Gemini"
   - "Perplexity"
-  - "Bing Copilot"
+  - "Bing AI Mode"
 content_feeds: []                  # competitor RSS / sitemap URLs
 serp_footprints: []                # engine|label|url
 entity_aliases: {}                 # {entity: [alias, ...]}
@@ -1231,7 +1227,7 @@ self-contained, so it can be embedded or served by any static host.
 **SOVRA — Know your share of voice before the answer is written. (v3.0.0)** is a zero-cost,
 fully-local intelligence engine for AI-search visibility. It decodes how modern
 generative search engines (Gemini, SearchGPT, Google AI Overviews, Perplexity,
-Bing Copilot) semantically perceive your brand relative to competitors inside a
+Bing AI Mode) semantically perceive your brand relative to competitors inside a
 retrieval-augmented generation corpus — turning "AI SEO guessing" into exact,
 actionable vector mathematics. No proprietary API keys. No data leaves your
 machine. Every number is real, verifiable, and enterprise-grade — the v1.2.0

@@ -1,7 +1,7 @@
 """Enterprise RAG Share-of-Voice (SoV) Engine Matrix.
 
 A matrix mapping topic clusters against the AI engines that surface them
-(Google AI Overviews, SearchGPT, Gemini, Perplexity, Bing Copilot), showing the
+(Google AI Overviews, SearchGPT, Gemini, Perplexity, Bing AI Mode), showing the
 brand's percentage of retrieval dominance inside each surface.
 
 Method (fully data-driven -- differences BETWEEN engines are EMERGENT from the
@@ -68,7 +68,7 @@ ENGINE_PROFILES = {
         "authority": 0.7, "recency": 0.8, "verbosity": 1.2,
         "title_directness": 0.9, "entity_richness": 1.0,
     },
-    "Bing Copilot": {
+    "Bing AI Mode": {
         "authority": 0.9, "recency": 0.6, "verbosity": 0.5,
         "title_directness": 1.1, "entity_richness": 0.6,
     },

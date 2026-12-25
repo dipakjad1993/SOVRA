@@ -39,6 +39,30 @@ def validate_dict(data: Dict[str, Any]) -> Dict[str, Any]:
         eval_context_recall_min: float = Field(default=0.70, ge=0.0, le=1.0)
         attribution_cadence: str = "daily"
         job_retention_days: int = Field(default=30, ge=1)
+        visibility_weights: Dict[str, float] = Field(
+            default_factory=lambda: {"proximity": 0.7, "mention_share": 0.3})
+
+        @field_validator("visibility_weights")
+        @classmethod
+        def _visw(cls, v: Dict[str, float]) -> Dict[str, float]:
+            if not isinstance(v, dict):
+                raise ValueError("visibility_weights must be a mapping like {proximity: 0.7, mention_share: 0.3}")
+            for k in ("proximity", "mention_share"):
+                if k not in v:
+                    raise ValueError(f"visibility_weights missing '{k}' (need both proximity and mention_share)")
+                try:
+                    fv = float(v[k])
+                except (TypeError, ValueError):
+                    raise ValueError(f"visibility_weights['{k}'] must be a number") from None
+                if fv < 0:
+                    raise ValueError(f"visibility_weights['{k}'] must be >= 0")
+            total = float(v["proximity"]) + float(v["mention_share"])
+            if total <= 0:
+                raise ValueError("visibility_weights must sum to a positive value")
+            if abs(total - 1.0) > 1e-6:
+                # renormalise rather than reject — operators write 70/30
+                v = {k: round(float(val) / total, 4) for k, val in v.items()}
+            return v
 
         @field_validator("harvester")
         @classmethod

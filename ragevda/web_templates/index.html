@@ -7,7 +7,10 @@
 <style>
 __M3_STYLE__
 </style>
-<link rel="stylesheet" href="/static/app.css"></head>
+<link rel="stylesheet" href="/static/app.css">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="/static/icon.svg">
+</head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
 <div class="m3-app-bar"><div class="m3-app-inner">
@@ -232,7 +235,7 @@ __M3_STYLE__
           </div>
           <div>
             <label class="m3-fieldlabel" for="f-engines">AI-engine matrix (comma-separated)</label>
-            <input type="text" id="f-engines" name="engine_matrix" value="Google AI Overviews, Google AI Mode, ChatGPT, Gemini, Claude, Perplexity, Bing Copilot, Grok, Meta AI, DeepSeek" class="m3-input">
+            <input type="text" id="f-engines" name="engine_matrix" value="Google AI Overviews, Google AI Mode, ChatGPT, Gemini, Claude, Perplexity, Bing AI Mode, Grok, Meta AI, DeepSeek" class="m3-input">
           </div>
         </div>
         <div class="m3-field-grid" style="margin-top:12px">
@@ -301,6 +304,10 @@ __M3_STYLE__
   </div>
 </div>
 
-<script>window.__SOVRA_BOOT__=null;</script>
+<script>window.__SOVRA_BOOT__=null;
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(function () {});
+}
+</script>
 <script src="/static/app.js"></script>
 </body></html>

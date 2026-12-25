@@ -56,7 +56,7 @@ class Schedule:
     max_search_queries: int = 120      # 0 = unlimited search calls
     engine_matrix: List[str] = field(default_factory=lambda: [
         "Google AI Overviews", "Google AI Mode", "ChatGPT", "Gemini", "Claude",
-        "Perplexity", "Bing Copilot", "Grok", "Meta AI", "DeepSeek"])
+        "Perplexity", "Bing AI Mode", "Grok", "Meta AI", "DeepSeek"])
     last_run: Optional[str] = None
     last_job: Optional[str] = None
     created_at: str = field(

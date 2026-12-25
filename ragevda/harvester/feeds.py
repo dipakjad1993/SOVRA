@@ -7,7 +7,7 @@ Ingests three of the tool's direct inputs without relying on a search engine:
   content is pulled in near-real-time.
 * ``serp_footprints`` (search-engine scraping footprints) — concrete source
   URLs surfaced by specific AI-engine surfaces (Google AI Overview citations,
-  Bing Copilot URLs, Perplexity sources) ingested separately and tagged by
+  Bing AI Mode URLs, Perplexity sources) ingested separately and tagged by
   engine, instead of one blended SERP scrape.
 * ``corpus_files`` / ``corpus_dir`` (historical ground-truth corpora) — copies
   of the operator's own brand / whitepapers, so the report can compare the

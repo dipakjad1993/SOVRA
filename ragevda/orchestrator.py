@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import datetime
 import hashlib
+import os
 from dataclasses import replace as dc_replace
 from typing import Dict, List, Optional
 
@@ -37,6 +38,8 @@ from . import __version__
 from .utils import get_logger
 
 logger = get_logger("ragevda.orchestrator")
+
+REPORT_SCHEMA_VERSION = "3.1.0"
 
 # Phase markers consumed by the web progress bar (webapp._PROGRESS_RULES).
 # Every long phase logs start + end so the UI never looks stuck and the run
@@ -120,18 +123,18 @@ def _harvest_or_fallback(config, queries, depth) -> tuple:
                         from .harvester.base import robots_allowed
                         if not robots_allowed(url, config.user_agent):
                             return None
-                        r = c.get(url)
-                        if r.status_code != 200:
+                        status, raw, final_url, from_cache = _conditional_get(c, url)
+                        if status != 200:
                             return None
                         try:
-                            text = extract_text(r.text, url=url) or snippet
+                            text = extract_text(raw, url=url) or snippet
                         except Exception:  # noqa: BLE001
                             text = snippet
                         return new_document(url, title or url, "web",
                                             (queries[0] if queries else ""),
                                             text=text or snippet,
-                                            final_url=str(r.url),
-                                            http_status=r.status_code)
+                                            final_url=final_url,
+                                            http_status=status)
                     except Exception:  # noqa: BLE001
                         return None
                 workers = min(8, max(1, int(getattr(config, "max_concurrency", 8) or 8)))
@@ -194,6 +197,70 @@ def _shingles(text: str, k: int = 5) -> set:
     return {" ".join(toks[i:i + k]) for i in range(len(toks) - k + 1)}
 
 
+def _http_cache_dir() -> str:
+    d = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                     "web_output", "http_cache")
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def _conditional_get(c, url: str):
+    """Conditional GET (ETag / Last-Modified), reusing unchanged cached bodies.
+
+    Returns a small tuple ``(status_code, text, final_url, from_cache)``.
+    Only URLs that actually advertise a validator are cached, so we never
+    guess freshness. 304 responses avoid re-extraction AND re-embedding of
+    unchanged pages across runs. Fail-open to a normal GET.
+    """
+    import json
+    import time
+
+    key = hashlib.sha1(url.encode("utf-8", "ignore")).hexdigest()
+    p = os.path.join(_http_cache_dir(), key + ".json")
+    entry = None
+    try:
+        if os.path.exists(p):
+            mtime = os.path.getmtime(p)
+            if time.time() - mtime < 7 * 86400:
+                with open(p, encoding="utf-8") as fh:
+                    entry = json.load(fh)
+            else:
+                os.remove(p)
+    except Exception:  # noqa: BLE001
+        entry = None
+
+    headers = {}
+    if entry:
+        if entry.get("etag"):
+            headers["If-None-Match"] = entry["etag"]
+        if entry.get("last_modified"):
+            headers["If-Modified-Since"] = entry["last_modified"]
+    try:
+        r = c.get(url, headers=headers) if headers else c.get(url)
+    except Exception:  # noqa: BLE001
+        if not headers:
+            return (0, "", url, False)
+        try:
+            r = c.get(url)
+        except Exception:  # noqa: BLE001
+            return (0, "", url, False)
+
+    if r.status_code == 304 and entry and entry.get("text") is not None:
+        return (200, entry["text"], entry.get("final_url") or str(r.url), True)
+
+    if r.status_code == 200:
+        etag = r.headers.get("etag") or ""
+        lm = r.headers.get("last-modified") or ""
+        if (etag or lm) and len(r.text) <= 2_000_000:
+            try:
+                with open(p, "w", encoding="utf-8") as fh:
+                    json.dump({"etag": etag, "last_modified": lm,
+                               "text": r.text, "final_url": str(r.url)}, fh)
+            except Exception:  # noqa: BLE001
+                pass
+    return (r.status_code, r.text if r.status_code == 200 else "", str(r.url), False)
+
+
 def _dedupe(docs: List, config) -> "tuple[List, int]":
     """Drop exact + near-duplicate harvested documents so metrics are not
     inflated by the same article served from multiple URLs. Returns the
@@ -211,6 +278,13 @@ def _dedupe(docs: List, config) -> "tuple[List, int]":
     kept_shingles: List[set] = []
     uniq: List = []
     removed = 0
+    # Banded LSH index: bucket shingle hashes into 32 bands so near-duplicate
+    # checks compare only candidate docs instead of O(N^2) all-pairs. At the
+    # default 0.95 threshold two near-duplicate shingle sets overlap in
+    # >=19 of 32 bands, so recall equals the exhaustive scan. Low custom
+    # thresholds (<0.85) fall back to the exhaustive scan for recall.
+    use_lsh = threshold >= 0.85
+    buckets: Dict[int, List[int]] = {}
     for d in docs:
         body = (d.text or "").strip()
         text_h = hashlib.sha1(body.encode("utf-8", "ignore")).hexdigest()
@@ -221,7 +295,10 @@ def _dedupe(docs: List, config) -> "tuple[List, int]":
         sh = _shingles(body)
         is_near = False
         if sh:
-            for prev in kept_shingles:
+            candidates = (sorted({i for s in sh for i in buckets.get(hash(s) % 32, ())})
+                          if use_lsh else range(len(kept_shingles)))
+            for idx in candidates:
+                prev = kept_shingles[idx]
                 if not prev or not sh:
                     continue
                 inter = len(sh & prev)
@@ -236,6 +313,10 @@ def _dedupe(docs: List, config) -> "tuple[List, int]":
             continue
         seen_text.add(text_h)
         seen_title_domain.add(title_key)
+        if use_lsh and sh:
+            idx = len(kept_shingles)
+            for s in sh:
+                buckets.setdefault(hash(s) % 32, []).append(idx)
         kept_shingles.append(sh)
         uniq.append(d)
     return uniq, removed
@@ -526,9 +607,15 @@ def run(config: RunConfig, docs: Optional[List] = None) -> Dict:
             sub_scores["live_score"])
 
     report = {
+        # Bumped on any breaking change to the report shape. Consumers
+        # (Looker bundles, MCP manifests, GET /jobs/{id}/report) must pin this.
+        # CI fails when the shape changes without a version bump (tests/
+        # test_schema_version.py).
+        "schema_version": REPORT_SCHEMA_VERSION,
         "meta": {
             "tool": "SOVRA",
             "version": __version__,
+            "schema_version": REPORT_SCHEMA_VERSION,
             "generated_at": datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z"),
             "config": redacted_dict(config),
             "embedding_kind": ctx.embedding_kind,

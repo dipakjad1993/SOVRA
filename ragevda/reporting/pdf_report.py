@@ -1297,7 +1297,7 @@ def short_engine(name: Any) -> str:
     s = str(name or "")
     mapping = {
         "Google AI Overviews": "AI Overviews",
-        "Bing Copilot": "Copilot",
+        "Bing AI Mode": "AI Mode",
         "Google News": "G News",
     }
     return mapping.get(s, s[:16])

@@ -7,19 +7,21 @@
 ![License: MIT](https://img.shields.io/badge/License-MIT-green)
 ![Local-only](https://img.shields.io/badge/LLM-100%25%20local-orange)
 ![Version](https://img.shields.io/badge/version-3.0.0-black)
-[![Live demo](https://img.shields.io/badge/demo-live%20on%20Render-brightgreen)](https://rag-corpus-entity-vector-distance-auditor.onrender.com/)
+![Report schema](https://img.shields.io/badge/schema-3.1.0-purple)
 
-> **Try it live:** https://rag-corpus-entity-vector-distance-auditor.onrender.com/ — full UI with Auto-Detect, Deep Analysis and Outputs hub. The Render free tier sleeps, so the first visit after idle takes ~60s to wake.
+> **A zero-cost, fully-local share-of-voice intelligence engine that decodes how modern AI search engines — ChatGPT, Gemini, Claude, Perplexity, Bing AI Mode, Grok, Meta AI, DeepSeek, Google AI Overviews, Google AI Mode — semantically perceive your brand versus competitors inside a retrieval-augmented generation (RAG) corpus. Then it tells you exactly what to publish to change that perception.**
+>
+> No OpenAI / Ahrefs / Semrush / BrightEdge keys. No data leaves your machine. Every number is backed by a real URL, content hash and fetch latency. App version: **3.0.0** · report `schema_version`: **3.1.0**.
 >
 > **No-wait sample:** `docs/sample_dashboard/` is a static redacted report you can open locally with no server; it is published to gh-pages by `tools/publish_sample.py`. See `docs/SAMPLE_DASHBOARD.md`. Tour storyboard: `docs/TOUR.md`.
 
-> **A zero-cost, fully-local share-of-voice intelligence engine that decodes how modern AI search engines — ChatGPT, Gemini, Claude, Perplexity, Copilot, Grok, Meta AI, DeepSeek, Google AI Overviews, Google AI Mode — semantically perceive your brand versus competitors inside a retrieval-augmented generation (RAG) corpus. Then it tells you exactly what to publish to change that perception.**
->
-> No OpenAI / Ahrefs / Semrush / BrightEdge keys. No data leaves your machine. Every number is backed by a real URL, content hash and fetch latency. Current version: **3.0.0**.
-
-| | | |
-|---|---|---|
-| **125 docs** audited in the reference Guardian run | **$0** API cost, forever | **Full output bundle** per run (JSON + HTML + DuckDBs + CSVs + brief + action plan + Looker) |
+| 2026 headline | SOVRA answer |
+|---|---|
+| AI Overviews on **54.8%** of US desktop searches (Comscore Q3 2026; 61.43% in DataForSEO's 137.9M answers) | Engine-indexed visibility, not a single Google rank |
+| Unlinked mentions **r≈0.66–0.71** vs backlinks **r≈0.22**; YouTube **r≈0.737** (Ahrefs Brand Radar, 75k brands) | Signal ROI ledger + three SoV ledgers + video briefs |
+| Only **15.2%** of AI categories have a clear owner, but owners hold #1 in **90.4%** of MoM comparisons (Semrush Jul 2026) | Category-ownership probability from drift history |
+| Organic↔AIO source Jaccard **0.11–0.18**, 53% of AIO citations outside the organic top-10 | Per-engine overlap matrix computed from your run |
+| **27.3%** of ChatGPT answers citation-free (DataForSEO); **0%** Reddit citations via APIs vs **44%** in Google AI Mode web UI (Lee 2026) | Mention/citation/linked ledgers + explicit channel caveats |
 
 ## Contents
 
@@ -28,6 +30,7 @@
 * [Proof, not promises](#proof-not-promises)
 * [Why not a black-box SaaS?](#why-not-a-black-box-saas)
 * [What's new in 3.0.0](#whats-new-in-300)
+* [2026 GEO evidence layer (schema 3.1.0)](#2026-geo-evidence-layer-schema-310)
 * [Installation](#installation)
 * [Quick start (CLI)](#quick-start-cli)
 * [Web UI](#web-ui)
@@ -60,7 +63,7 @@ SOVRA turns those three questions into auditable math from a local retrieval cor
 
 AI search doesn't "look up" your site like a 2016 crawler. It embeds the query as a vector, retrieves the top-k corpus chunks closest to it (RAG), and composes an answer from them. **If your brand entity sits far from your industry topics in that vector space, you never get retrieved — no matter how many backlinks you have.**
 
-The 2026 numbers make this urgent: AI Overviews appear on ~48% of US queries, 62–83% of their citations come from pages *outside* the organic top-10, Reddit alone drives ~22% of AI citations, and unlinked brand mentions correlate with AI visibility at r≈0.7 versus r≈0.2 for raw backlink count.
+The 2026 numbers make this urgent: AI Overviews appeared on **54.8% of US desktop searches in September 2026 — double the 27.4% of a year earlier** (Comscore Q3 2026 AI Intelligence Report; DataForSEO's 137.9M-answer sample puts it at 61.43%), 53–62% of their citations come from pages *outside* the organic top-10, and unlinked brand mentions correlate with AI visibility at **r≈0.66–0.71 versus r≈0.22 for raw backlink count — with YouTube mentions the single strongest signal at r≈0.737** (Ahrefs Brand Radar, 75,000 brands, Sept 2026).
 
 SOVRA turns AI-SEO guessing into auditable math: it harvests the real pages defining your niche, embeds them with local models, and computes your brand's exact semantic distance from each topic and competitor — plus the concrete pitch list and publishing plan to close the gap.
 
@@ -109,12 +112,29 @@ The Guardian is out-proximitized by NYT *despite 5x the mention volume* — the 
 * **CLI/web consistency** — `prog="sovra"`, `sovra {version}`, `harvester=multi` everywhere, `answer_harvester`, embedding `nomic-ai/nomic-embed-text-v1.5`, `answer_repeats`, `entity_weighting`, `validate_dict`, `multi`; `meta.tool="SOVRA"`, `FastAPI="SOVRA"`.
 * Full history: `CHANGELOG.md`.
 
+## 2026 GEO evidence layer (schema 3.1.0)
+
+Every report carries `"schema_version": "3.1.0"` (top-level + `meta`), guarded in CI by `tests/test_schema_version.py`. The 2026 modules are sourced, fail-open and never fabricate a signal:
+
+| Module | What it measures | Evidence |
+|---|---|---|
+| `analysis/visibility.py` | Configurable `visibility_weights` (default `0.7` proximity / `0.3` leader-normalised mention share) + **three SoV ledgers** (mention / citation / linked) + `derived_from` | BuzzStream Jun 2026 (23.1% of mentions carry a domain citation); DataForSEO (27.3% ChatGPT answers citation-free) |
+| `analysis/signal_roi.py` | Evidence-graded ROI table joined to your real run metrics, plus `top_levers` | Ahrefs Brand Radar, 75,000 brands, 3 Sep 2026 |
+| `analysis/overlap.py` | Organic × engine and engine × engine Jaccard from `metadata.cited_urls`, with sample counts; fail-open without answer samples | Grossman et al. 2026, 11,500 queries (Jaccard 0.11–0.18) |
+| `analysis/ownership.py` | Laplace-smoothed P(brand leads strongest competitor) from paired drift history + stability; `DriftStore.competitor_max_sov` with automatic DuckDB migration | Semrush Jul 2026 (15.2% owned; 90.4% MoM retention) |
+| `analysis/channel_caveats.py` | Explicit API-vs-UI and Reddit scope warnings | Lee 2026, Zenodo 18679003 (0% API vs 44% AI Mode UI) |
+| `analysis/freshness.py` | Scored `<30d` freshness gate (40% target, PASS/WATCH/FAIL) | ~3.2x citation boost for <30d sources (`docs/SCOPE_2026.md`) |
+| `reporting/verdict.py` | Executive verdict with three ledgers + one-line `economic_outcome` | Joins visibility, ownership and signal ROI |
+| `reporting/brief.py`, `reporting/action_plan.py` | Format directives (listicles, third-party corroboration), video/transcript briefs, peer-page reordering of off-page targets | Listicles 21.9% of AIO citations; 75.2% third-party corporate citations |
+
+Performance and operator hardening: `ETag`/`Last-Modified` conditional GET cache (304 reuses cached body and skips extraction/embedding of unchanged pages), 32-band LSH near-duplicate index (replaces O(N²) shingle comparisons), PWA manifest + service worker (`/manifest.webmanifest`, `/sw.js`), and encrypted UI secrets at rest (`web_output/ui_settings.json` uses authenticated encryption via `SOVRA_SETTINGS_KEY` or a local `0600` key file). `crawler_logs.path` in config now drives the crawler analytics engine directly.
+
 ## Build & verification
 
 ```bash
 make verify          # = test-geo + lint + version-check (3.0.0); must be green, no failed commits
-make test            # python -m pytest tests/ -q → 86 passed, 9 skipped
-make test-geo        # python -m pytest tests/ --geo -q → 95 passed
+make test            # python -m pytest tests/ -q → 100 passed, 10 skipped
+make test-geo        # python -m pytest tests/ --geo -q → 109 passed, 1 skipped
 make test-ui         # python -m pytest ui_tests/ -q → 13 Playwright + axe-core checks
 make lint            # ruff check ragevda sovra tests ui_tests
 make typecheck       # mypy ragevda sovra (not fully clean; not part of make verify)
@@ -146,7 +166,7 @@ python -c "from sentence_transformers import SentenceTransformer; SentenceTransf
 
 # 5. verify
 sovra --version                       # → sovra 3.0.0
-python -m pytest tests/ --geo -q      # → 95 tests with GEO gates
+python -m pytest tests/ --geo -q      # → 109 tests with GEO gates
 ```
 
 Resilience guarantee: if a requested model isn't cached, SOVRA falls back to the best real locally-available model instead of crashing — and with `require_real_models: true` (default) it aborts loudly rather than emitting degraded numbers. The TF-IDF fallback is explicit opt-in only (`RAGEVDA_ALLOW_FALLBACK=1`).
@@ -238,6 +258,7 @@ cfg = RunConfig(
     harvester="multi",            # multi | searxng | duckduckgo (fallback) | file | answers
     answer_harvester="multi",     # off | brave | tavily | exa | multi (keys via env)
     answer_repeats=5,             # 5–10 for real volatility stats
+    visibility_weights={"proximity": 0.7, "mention_share": 0.3},
     require_real_models=True,     # never emit fake/degraded numbers
     output_dir="./ragevda_output",
 )
@@ -284,6 +305,10 @@ The web form mirrors these defaults (FULL = nomic + multi, LITE = MiniLM + DuckD
 | 12 | RAG brief + JSON-LD patch + action plan + `wp_drafts/` + Looker bundle | Closed-loop execution. llms.txt/MCP files are P2 hygiene only and **off by default** (`generate_llms_txt: false`) |
 | 13 | RAGAS-style eval gates + FactCheck fixes + EVAL v2 harness | Build fails on hallucinated math |
 | 14 | GSC Gen-AI impressions + GA4 LLM-referral split (wired, `configured: false` without creds) | Real attribution, never synthesised |
+| 15 | Signal ROI ledger + channel caveats + Reddit API/UI bias warnings | Evidence-graded levers, honest scope |
+| 16 | Per-engine source-overlap Jaccard + category-ownership probability | `advanced.overlap`, `advanced.ownership` |
+| 17 | Three SoV ledgers + freshness `<30d` scored gate + economic-outcome verdict | `advanced.visibility`, `freshness.summary.freshness_gate` |
+| 18 | Format + video briefs, peer-page outreach order, conditional GET cache, LSH dedupe, PWA | Closed-loop execution at lower cost |
 
 ## Key metrics
 
@@ -292,7 +317,8 @@ The web form mirrors these defaults (FULL = nomic + multi, LITE = MiniLM + DuckD
 * **Vector Share of Voice (%)** — your footprint in the retrieval corpus, overall + per AI engine.
 * **Share of Source (%)** — how much of each topic's cited source set you own (opt-in).
 * **Citation gap (linked / unlinked / omitted)** — how each entity is cited.
-* **Visibility 0–100 + Position + Δ vs median** — the executive card.
+* **Visibility 0–100 + Position + Δ vs median** — configurable `visibility_weights`, with three separate SoV ledgers (mention / citation / linked) and an `economic_outcome` line.
+* **Category-ownership probability + per-engine Jaccard overlap + freshness gate** — the 2026 durability and source-shape checks.
 * **Volatility (mean ± stdev) + citation decay** — answer stability week-over-week.
 * **Net Sentiment (−1…+1)**, **token density + tokens-to-displace**, **freshness** (live %, median age), **poisoning risk + status**, **drift trend + anomaly flag**, **verification score / verified**.
 * **High-Density Off-Page Targets** — URLs to pitch. **Prioritized Recommendations** — what to do Monday morning.
@@ -315,7 +341,7 @@ Query DuckDB directly: `SELECT url, title, http_status, age_days FROM sources OR
 | Boot / audit RSS | ~180–250 MB / ~380–450 MB | ~400 MB+ / ~1.8 GB |
 | Serving | gunicorn 1 worker × 2 threads, model-free `/health` | gunicorn 1 worker × 8 threads |
 
-The web **Settings** page manages SearXNG/Ollama endpoints, Slack completion webhook, API key, tenant label and per-IP rate limit in `web_output/ui_settings.json` (no YAML editing on the server). Both images run as a non-root user with `HF_HUB_OFFLINE=1`; the FULL image pre-caches models at build time. `docker-compose.yml` binds the web UI to `127.0.0.1:9000`, pins SearXNG/Ollama images, keeps Ollama off the host network, and sets resource limits. Required env on Render: `RAGEVDA_LITE=1`, `RAGEVDA_ALLOW_FALLBACK=1`, `RAGEVDA_DISABLE_RERANKER=1`, `RAGEVDA_WORKERS=1` (all in `render.yaml`). Optional: `RAGEVDA_API_KEY`, `BRAVE_API_KEY` / `TAVILY_API_KEY` / `EXA_API_KEY`, `AI_CRAWLER_LOG`, `GSC_CREDENTIALS` / `GA4_PROPERTY`. Free services sleep — `/health` must return `{"ok": true}` once awake. If the deploy URL 404s, the service was likely created manually: either create it as a Blueprint from `render.yaml` or set Dockerfile Path to `./Dockerfile.render` and redeploy.
+The web **Settings** page manages SearXNG/Ollama endpoints, Slack completion webhook, API key, tenant label and per-IP rate limit in `web_output/ui_settings.json` (no YAML editing on the server); secrets are encrypted at rest (`SOVRA_SETTINGS_KEY` or a local `0600` key file). The operator UI ships as an installable PWA (`/manifest.webmanifest`, `/sw.js`) with a cached app shell. Both images run as a non-root user with `HF_HUB_OFFLINE=1`; the FULL image pre-caches models at build time. `docker-compose.yml` binds the web UI to `127.0.0.1:9000`, pins SearXNG/Ollama images, keeps Ollama off the host network, and sets resource limits. Required env on Render: `RAGEVDA_LITE=1`, `RAGEVDA_ALLOW_FALLBACK=1`, `RAGEVDA_DISABLE_RERANKER=1`, `RAGEVDA_WORKERS=1` (all in `render.yaml`). Optional: `RAGEVDA_API_KEY`, `BRAVE_API_KEY` / `TAVILY_API_KEY` / `EXA_API_KEY`, `AI_CRAWLER_LOG`, `GSC_CREDENTIALS` / `GA4_PROPERTY`. Free services sleep — `/health` must return `{"ok": true}` once awake. If the deploy URL 404s, the service was likely created manually: either create it as a Blueprint from `render.yaml` or set Dockerfile Path to `./Dockerfile.render` and redeploy.
 
 ## Docs
 

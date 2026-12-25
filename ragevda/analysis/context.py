@@ -135,8 +135,12 @@ def build_context(config, docs: List[Document], embedder: Embedder,
     # NER patterns built ONCE and reused (no per-doc rebuild); chunk lists
     # reused from the single chunking pass above (no re-chunk). Heartbeat
     # logs keep the web progress bar moving through this silent CPU phase.
+    # Perf: lowered chunks are computed ONCE per doc and reused for every
+    # entity present in that doc — the old inner loop re-lowered every chunk
+    # per entity (O(docs x chunks x entities) string work).
     for i, doc in enumerate(docs, 1):
         chunks = doc_chunks.get(doc.doc_id) or []
+        chunks_low = [ch.lower() for ch in chunks]
         # count mentions across whole doc text
         counts = NER.find_mentions(doc.text, patterns, alias_to_entity)
         for ent_low, c in counts.items():
@@ -147,8 +151,8 @@ def build_context(config, docs: List[Document], embedder: Embedder,
             entity_doc_count[orig] += 1
             entity_doc_set[orig].add(doc.doc_id)
             # collect chunks mentioning this entity for centroid
-            for ch in chunks:
-                if ent_low in ch.lower():
+            for ch, ch_low in zip(chunks, chunks_low):
+                if ent_low in ch_low:
                     entity_chunks[orig].append(ch)
         # co-occurrence graph (only real brand/competitor names as nodes)
         cooccur.add_document(doc.doc_id, doc.text, focus_entities=focus)

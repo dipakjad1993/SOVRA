@@ -1258,7 +1258,7 @@ def _build_footprints(base_url: str, links: List[Tuple[str, str]],
         low = text.lower()
         if len(text) > 44 or _looks_like_nav(text):
             continue
-        engines = ("Perplexity", "Gemini", "Bing Copilot", "SearchGPT")
+        engines = ("Perplexity", "Gemini", "Bing AI Mode", "SearchGPT")
         engine = engines[used % len(engines)]
         label = re.sub(r"\s+", " ", text)[:38]
         lines.append(f"{engine}|{label}|{href}")
