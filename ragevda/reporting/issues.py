@@ -99,7 +99,7 @@ def collect_issues(data: Dict[str, Any]) -> List[Dict[str, Any]]:
         key=lambda t: float(t.get("topic_invisibility_pct") or 0), reverse=True)[:5]
     for t in weak:
         add("high", "citation_gap",
-            f"Weak topic: "{t.get('topic')}" {float(t.get('topic_invisibility_pct') or 0):.1f}% invisible",
+            f"Weak topic: \"{t.get('topic')}\" {float(t.get('topic_invisibility_pct') or 0):.1f}% invisible",
             f"Rivals present in {t.get('competitor_present_docs', 0)} docs; "
             f"brand in {t.get('brand_present_docs', 0)}.")
 
@@ -110,7 +110,7 @@ def collect_issues(data: Dict[str, Any]) -> List[Dict[str, Any]]:
                 or "unrelated" in str(r.get("label", "")).lower()][:4]
     for r in far_rows:
         add("high", "vector_embedding",
-            f"Semantically distant: brand ↔ "{r.get('topic')}" ({float(r.get('proximity') or 0):.3f})",
+            f"Semantically distant: brand <-> \"{r.get('topic')}\" ({float(r.get('proximity') or 0):.3f})",
             "The retriever sees the brand as unrelated to this topic. "
             "Needs co-occurrence content pairing brand + topic terms.")
     means = [_f(r.get("proximity")) for r in brand_rows]
@@ -134,7 +134,7 @@ def collect_issues(data: Dict[str, Any]) -> List[Dict[str, Any]]:
         if any(e.lower() == brand_l for e in agg) else None
     if rival and brand_mean is not None and rival[1] - brand_mean > 0.10:
         add("high", "vector_embedding",
-            f""{rival[0]}" outranks the brand by {rival[1] - brand_mean:.3f} mean proximity",
+            f"\"{rival[0]}\" outranks the brand by {rival[1] - brand_mean:.3f} mean proximity",
             f"Rival {rival[1]:.3f} vs brand {brand_mean:.3f}. Displacement content "
             "must close this exact gap topic by topic.")
 
@@ -175,7 +175,7 @@ def collect_issues(data: Dict[str, Any]) -> List[Dict[str, Any]]:
                 "Quoted verbatim in §9. Each one can surface inside an AI answer.")
         else:
             add("medium", "sentiment",
-                f"Negative framing around "{s.get('entity')}" ({s.get('risk_windows')} windows)",
+                f"Negative framing around \"{s.get('entity')}\" ({s.get('risk_windows')} windows)",
                 "Rival-adjacent toxicity can bleed onto shared topics. Monitor.")
 
     # ---- drift -------------------------------------------------------------------
@@ -206,8 +206,8 @@ def collect_issues(data: Dict[str, Any]) -> List[Dict[str, Any]]:
         key=lambda t: float(t.get("tokens_needed_to_displace") or 0), reverse=True)[:3]
     for t in gap_topics:
         add("medium", "token_density",
-            f""{t.get('topic')}" needs {t.get('tokens_needed_to_displace')} on-window tokens to displace "
-            f""{t.get('leading_competitor')}"",
+            f"\"{t.get('topic')}\" needs {t.get('tokens_needed_to_displace')} on-window tokens to displace "
+            f"\"{t.get('leading_competitor')}\"",
             "Largest content investment in this run. Follow the displacement action verbatim.")
 
     # ---- poisoning -------------------------------------------------------------------------
