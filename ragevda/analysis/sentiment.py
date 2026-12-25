@@ -48,7 +48,7 @@ logger = get_logger("ragevda.analysis.sentiment")
 # (``tabularisai/multilingual-sentiment-analysis``) so loading is offline
 # and instantaneous on machines that have already run the tool.
 # 2026 default: multilingual web-tone model (tweet-trained RoBERTa kept as
-# legacy fallback only — tweets != web content tone).
+# legacy fallback only  -  tweets != web content tone).
 TRANSFORMER_MODEL = "tabularisai/multilingual-sentiment-analysis"
 LEGACY_TRANSFORMER_MODEL = "cardiffnlp/twitter-roberta-base-sentiment-latest"
 # LLM-judge (different family than generator, temp 0) for borderline web tone.
@@ -64,7 +64,7 @@ def _get_transformer_pipeline():
 
     Tries fully-offline local cache first (no network at audit time), then a
     single authenticated network download on first-ever run. Never returns a
-    fake pipeline — returns None only when no real model can be loaded.
+    fake pipeline  -  returns None only when no real model can be loaded.
     """
     import os as _os
     # RAGEVDA_LITE / RAGEVDA_ALLOW_FALLBACK: skip the ~600MB transformer and
@@ -97,7 +97,7 @@ def _get_transformer_pipeline():
             except Exception:
                 # 2) first-ever run: allow one network download, then cache.
                 logger.info(
-                    "downloading sentiment model %s (~600MB, one-time) — "
+                    "downloading sentiment model %s (~600MB, one-time)  -  "
                     "this phase takes several minutes and is silent; "
                     "later runs load offline instantly", TRANSFORMER_MODEL)
                 if _prev is None:
@@ -221,7 +221,7 @@ def _classify_batch(pipeline, texts: List[str]) -> List[Tuple[str, float]]:
 
     Returns list of (label, score). Robust to sub-512 windows and to any
     prediction shape the pipeline returns. Batch exceptions are counted and
-    logged (not silently hidden) — affected windows are marked neutral.
+    logged (not silently hidden)  -  affected windows are marked neutral.
     """
     if not texts:
         return []
@@ -318,7 +318,7 @@ def analyze_sentiment(docs, config, windows_by_doc=None) -> Dict:
 
     if pipeline is not None:
         # Pre-score all unique windows in transformer sub-batches (identical
-        # math to one call, bounded RAM) with heartbeat logs — hundreds of
+        # math to one call, bounded RAM) with heartbeat logs  -  hundreds of
         # windows on CPU is otherwise many silent minutes on the progress bar.
         unique_texts = []
         index = {}

@@ -68,7 +68,7 @@ def _chip(value: str, label: str) -> str:
 def _feat(num: str, title: str, desc: str, metrics: str, link_url: str = "") -> str:
     link = ""
     if link_url:
-        link = f'<div style="margin-top:12px"><a href="{link_url}" style="color:var(--m3-primary);font-weight:700;font-size:13px">View Full Analysis →</a></div>'
+        link = f'<div style="margin-top:12px"><a href="{link_url}" style="color:var(--m3-primary);font-weight:700;font-size:13px">View Full Analysis -></a></div>'
     return f"""
     <div class="feat">
       <div class="feat-num">{num}</div>
@@ -99,10 +99,10 @@ def _scope(html: str) -> str:
 
 
 DEFINITIONS = {
-    "proximity": "Cosine similarity (0–1) between an entity's embedding centroid and a topic's retrieval centroid. Computed locally from harvested, embedded docs; each row links to its source URLs in sources.csv.",
+    "proximity": "Cosine similarity (0-1) between an entity's embedding centroid and a topic's retrieval centroid. Computed locally from harvested, embedded docs; each row links to its source URLs in sources.csv.",
     "invisibility": "Share of high-relevance passages where a rival is co-cited but the target brand is absent. Computed per topic from the real corpus, not estimated.",
-    "sov": "Vector Share of Voice: the brand's retrieval weight across all topic × entity comparisons in the corpus.",
-    "verification": "0–100 score combining real-model checks, harvest success, corpus support, HTTP provenance completeness and freshness. Full breakdown at /api/verify/<job>.",
+    "sov": "Vector Share of Voice: the brand's retrieval weight across all topic x entity comparisons in the corpus.",
+    "verification": "0-100 score combining real-model checks, harvest success, corpus support, HTTP provenance completeness and freshness. Full breakdown at /api/verify/<job>.",
 }
 
 
@@ -111,7 +111,7 @@ def _def(key: str, label: str) -> str:
 
 
 def _heatmap_html(eng: Dict[str, Any]) -> str:
-    """SoV heatmap as real HTML table — the numbers ARE the screen-reader equivalent."""
+    """SoV heatmap as real HTML table  -  the numbers ARE the screen-reader equivalent."""
     cells = eng.get("cells") or []
     engines = eng.get("engines") or []
     topics = eng.get("topics") or []
@@ -138,7 +138,7 @@ def _heatmap_html(eng: Dict[str, Any]) -> str:
             tds += (f'<td class="hc" style="--m3-heat:color-mix(in srgb,var(--m3-primary) '
                     f'{int(alpha*100)}%, transparent)"><span>{pct:.1f}</span></td>')
         rows += f'<tr><th scope="row">{_esc(t)}</th>{tds}</tr>'
-    return (f'<p class="hint">Share-of-voice % by topic × engine. Every cell is text — screen readers '
+    return (f'<p class="hint">Share-of-voice % by topic x engine. Every cell is text  -  screen readers '
             f'read the same values as sighted users.</p>'
             f'<div class="table-scroll"><table class="heatmap"><thead><tr><th scope="col">Topic</th>{head}</tr></thead>'
             f'<tbody>{rows}</tbody></table></div>')
@@ -159,7 +159,7 @@ def _funnel_html(funnel: List[Dict[str, Any]]) -> str:
             f'<i style="width:{min(100, cited/found*100):.1f}%;opacity:.6"></i></span>'
             f'<span class="fv">{int(mention)}/{int(cited)}/{int(linked)}</span></div>'
         )
-    return ('<p class="hint">Citation funnel: found → mentioned → cited → linked docs per entity '
+    return ('<p class="hint">Citation funnel: found -> mentioned -> cited -> linked docs per entity '
             '(bar = mention share, faded = cited share; numbers = mention/cited/linked).</p>'
             f'<div class="funnel">{rows}</div>')
 
@@ -210,7 +210,7 @@ def _extract(data: Dict[str, Any]) -> Dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
-# Page 2 — Four micro-engines, explained with this run's real metrics
+# Page 2  -  Four micro-engines, explained with this run's real metrics
 # ---------------------------------------------------------------------------
 
 def features_html(data: Dict[str, Any], job_id: str = "") -> str:
@@ -226,7 +226,7 @@ def features_html(data: Dict[str, Any], job_id: str = "") -> str:
             + _issues.summary_strip_html(_all_issues)
             + _issues.banner_html(_all_issues, engine=None, limit=6)
         )
-    except Exception:  # noqa: BLE001 — highlighting must never break a page
+    except Exception:  # noqa: BLE001  -  highlighting must never break a page
         _iss_head = ""
 
     brand = _esc(cfg.get("target_brand", ""))
@@ -457,7 +457,7 @@ def _advanced_features_html(d: Dict[str, Any], job_id: str = "") -> str:
     eng = adv.get("engine_matrix", {}) or {}
     if eng.get("cells"):
         feats.append(_feat(
-            "8", "RAG Share-of-Voice Heatmap (topic × AI-engine)",
+            "8", "RAG Share-of-Voice Heatmap (topic x AI-engine)",
             "<p>A matrix mapping topic clusters against the AI engines that surface "
             "them (Google AI Overviews, AI Mode, ChatGPT, Gemini, Claude, Perplexity, Copilot, Grok, Meta AI, DeepSeek) "
             "showing the brand's retrieval dominance on each surface. Different "
@@ -524,7 +524,7 @@ def _advanced_features_html(d: Dict[str, Any], job_id: str = "") -> str:
 
 
 # ---------------------------------------------------------------------------
-# Page 3 — Outputs summary (curated; full detail lives in the dashboard/PDF)
+# Page 3  -  Outputs summary (curated; full detail lives in the dashboard/PDF)
 # ---------------------------------------------------------------------------
 
 def outputs_html(data: Dict[str, Any], job_id: str) -> str:
@@ -533,7 +533,7 @@ def outputs_html(data: Dict[str, Any], job_id: str) -> str:
     Covers all 11 inputs (echoed with live evidence), all 10 engines with
     complete per-topic / per-entity tables, competitive leaderboard, drift,
     sentiment, synthetic queries, token-density plan, verification and every
-    downloadable deliverable — all sourced from the real computed ``data``.
+    downloadable deliverable  -  all sourced from the real computed ``data``.
     """
     d = _extract(data)
     cite, inv, cfg, di = d["cite"], d["inv"], d["cfg"], d["di"]
@@ -548,25 +548,25 @@ def outputs_html(data: Dict[str, Any], job_id: str) -> str:
     topics = cfg.get("industry_topics", []) or []
     comps = cfg.get("competitor_entities", []) or []
     input_rows = [
-        ["01 · Target brand", _esc(cfg.get("target_brand", ""))],
-        ["02 · Industry topics (%d)" % len(topics),
-         _esc(", ".join(topics[:12])) + (" …" if len(topics) > 12 else "")],
-        ["03 · Competitors (%d)" % len(comps), _esc(", ".join(comps))],
-        ["04 · Crawl depth", _esc(cfg.get("crawl_depth", "")) + " pages/query"],
-        ["05 · Locality", _esc(cfg.get("locality") or "global")],
-        ["06 · Search intent + query templates",
-         _esc(cfg.get("search_intent", "")) + " · " +
+        ["01 | Target brand", _esc(cfg.get("target_brand", ""))],
+        ["02 | Industry topics (%d)" % len(topics),
+         _esc(", ".join(topics[:12])) + (" ..." if len(topics) > 12 else "")],
+        ["03 | Competitors (%d)" % len(comps), _esc(", ".join(comps))],
+        ["04 | Crawl depth", _esc(cfg.get("crawl_depth", "")) + " pages/query"],
+        ["05 | Locality", _esc(cfg.get("locality") or "global")],
+        ["06 | Search intent + query templates",
+         _esc(cfg.get("search_intent", "")) + " | " +
          _num(len((cfg.get("query_templates", {}) or {}))) + " templates"],
-        ["07 · Ontology / weighting",
-         _num(len((cfg.get("entity_weighting", {}) or {}))) + " weights · " +
+        ["07 | Ontology / weighting",
+         _num(len((cfg.get("entity_weighting", {}) or {}))) + " weights | " +
          _num(len((cfg.get("ontology_aliases", {}) or {}))) + " alias groups"],
-        ["08 · Ground-truth corpora",
+        ["08 | Ground-truth corpora",
          _num(len((cfg.get("corpus_files", []) or []))) + " files" +
-         (" · " + _esc(cfg.get("corpus_dir") or "") if cfg.get("corpus_dir") else "")],
-        ["09 · Embedding model", _esc(cfg.get("embedding_model", "")) +
+         (" | " + _esc(cfg.get("corpus_dir") or "") if cfg.get("corpus_dir") else "")],
+        ["09 | Embedding model", _esc(cfg.get("embedding_model", "")) +
          " (" + _esc(d["meta"].get("embedding_kind", "")) + ")"],
-        ["10 · SERP footprints", _num(len((cfg.get("serp_footprints", []) or []))) + " engine sources"],
-        ["11 · Content feeds", _num(len((cfg.get("content_feeds", []) or []))) + " RSS/sitemap feeds"],
+        ["10 | SERP footprints", _num(len((cfg.get("serp_footprints", []) or []))) + " engine sources"],
+        ["11 | Content feeds", _num(len((cfg.get("content_feeds", []) or []))) + " RSS/sitemap feeds"],
     ]
 
     # ---- Full proximity table (every row, brand-first) ------------------
@@ -600,7 +600,7 @@ def outputs_html(data: Dict[str, Any], job_id: str) -> str:
     lead_rows = "".join(
         f"<tr><td>{_esc(e)}</td><td>{_round(m)}</td><td>{_num(n)} topics</td>"
         f"<td>{' brand' if e.lower()==str(cfg.get('target_brand','')).lower() else 'rival'}</td></tr>"
-        for e, m, n in lead) or "<tr><td colspan='4' class='muted'>—</td></tr>"
+        for e, m, n in lead) or "<tr><td colspan='4' class='muted'> - </td></tr>"
 
     # ---- Entity citation ledger (linked / unlinked / omitted) -----------
     ent_rows = ""
@@ -649,7 +649,7 @@ def outputs_html(data: Dict[str, Any], job_id: str) -> str:
     drift_rows = "".join(
         f"<tr><td>{_esc(a.get('topic', ''))}</td><td>{_esc(a.get('message', a.get('detail', '')))[:160]}</td>"
         f"<td>{_round(a.get('delta', a.get('change', '')))}</td></tr>"
-        for a in alerts) or "<tr><td colspan='3' class='muted'>No drift alerts — baseline snapshotted for future runs.</td></tr>"
+        for a in alerts) or "<tr><td colspan='3' class='muted'>No drift alerts  -  baseline snapshotted for future runs.</td></tr>"
     sent = (adv.get("sentiment", {}) or {})
     sent_rows = "".join(
         f"<tr><td>{_esc(s.get('entity', ''))}</td><td>{_round(s.get('net_sentiment'))}</td>"
@@ -674,11 +674,11 @@ def outputs_html(data: Dict[str, Any], job_id: str) -> str:
     fs = di.get("freshness_summary", {}) or {}
     verify_rows = [
         ["Verification score", f'{_round(di.get("verification_score"))} / 100 &nbsp;({"VERIFIED" if di.get("verified") else "PARTIAL"})'],
-        ["Models real", _esc(str(di.get("embedding_model") or di.get("embedding_kind"))) + " · " + _esc(str(di.get("ner_model") or di.get("ner_kind")))],
-        ["Harvest", ("OK — " + _num(di.get("harvested_docs")) + " docs, " + _num(di.get("dedup_removed")) + " deduped") if di.get("harvest_ok") else "Degraded"],
+        ["Models real", _esc(str(di.get("embedding_model") or di.get("embedding_kind"))) + " | " + _esc(str(di.get("ner_model") or di.get("ner_kind")))],
+        ["Harvest", ("OK  -  " + _num(di.get("harvested_docs")) + " docs, " + _num(di.get("dedup_removed")) + " deduped") if di.get("harvest_ok") else "Degraded"],
         ["Live / fresh / median age",
-         f'{_pct100(fs.get("live_pct"))} live · {_pct100(fs.get("fresh_pct"))} fresh · {_round(fs.get("median_age_days"))}d median'],
-        ["Support / provenance", f'{_pct(di.get("support_fraction"))} support · ' + ("complete" if di.get("provenance_complete") else "partial")],
+         f'{_pct100(fs.get("live_pct"))} live | {_pct100(fs.get("fresh_pct"))} fresh | {_round(fs.get("median_age_days"))}d median'],
+        ["Support / provenance", f'{_pct(di.get("support_fraction"))} support | ' + ("complete" if di.get("provenance_complete") else "partial")],
     ]
 
     downloads = f"""
@@ -719,8 +719,8 @@ def outputs_html(data: Dict[str, Any], job_id: str) -> str:
 
     return _scope(f"""
     <section class="outputs">
-      <h2 class="m3-h2">Executive verdict — {brand}</h2>
-      {'<p class="gen-stamp">Generated <b>' + _esc(gen_at) + '</b> UTC · job ' + _esc(job_id) + ' · every figure has URL + hash + latency in sources.csv</p>' if gen_at else ''}
+      <h2 class="m3-h2">Executive verdict  -  {brand}</h2>
+      {'<p class="gen-stamp">Generated <b>' + _esc(gen_at) + '</b> UTC | job ' + _esc(job_id) + ' | every figure has URL + hash + latency in sources.csv</p>' if gen_at else ''}
       <div class="m3-grid">
         <div class="m3-kpi"><div class="v" style="color:var(--m3-error)">{_round(inv_idx)}</div>
           <div class="l">RAG Invisibility Index (lower = better)</div></div>
@@ -740,69 +740,69 @@ def outputs_html(data: Dict[str, Any], job_id: str) -> str:
       <p class="m3-lead">The <b>RAG Invisibility Index ({_round(inv_idx)})</b> is the share of
       high-ranking industry passages where <b>{brand}</b> is absent while rivals are co-cited.
       <b>Vector Share of Voice ({_round(sova)}%)</b> is the brand's retrieval weight across all
-      topic × entity comparisons. Mean proximity <b>{_round(d['avg_prox'])}</b> over
+      topic x entity comparisons. Mean proximity <b>{_round(d['avg_prox'])}</b> over
       <b>{_num(d['n_prox'])}</b> comparisons ({_num(d['tight'])} tightly-bound, {_num(d['far'])} far).
-      Linked <b>{_num(d['linked'])}</b> · unlinked <b>{_num(d['unlinked'])}</b> · omitted
-      <b>{_num(d['omitted'])}</b>. Every number below is computed from live harvested evidence —
+      Linked <b>{_num(d['linked'])}</b> | unlinked <b>{_num(d['unlinked'])}</b> | omitted
+      <b>{_num(d['omitted'])}</b>. Every number below is computed from live harvested evidence  - 
       nothing estimated, nothing sampled away.</p>
 
-      <h2 class="m3-h2">1 · Audited inputs — all 11 enterprise fields (verified)</h2>
+      <h2 class="m3-h2">1 | Audited inputs  -  all 11 enterprise fields (verified)</h2>
       {_stat_table(input_rows)}
-      <p class="verify-note">Inputs above are exactly what the audit executed against — including
+      <p class="verify-note">Inputs above are exactly what the audit executed against  -  including
       Auto-Detect provenance where applicable. Edit any field and re-run to compare deltas in History &amp; Trends.</p>
 
-      <h2 class="m3-h2">2 · Competitive leaderboard — mean proximity per entity</h2>
+      <h2 class="m3-h2">2 | Competitive leaderboard  -  mean proximity per entity</h2>
       <table class="m3-table"><thead><tr><th>Entity</th><th>Mean proximity</th><th>Coverage</th><th>Side</th></tr></thead>
         <tbody>{lead_rows}</tbody></table>
 
-      <h2 class="m3-h2">3 · Full semantic vector proximity (brand-first, every row)</h2>
+      <h2 class="m3-h2">3 | Full semantic vector proximity (brand-first, every row)</h2>
       <table class="m3-table"><thead><tr><th>Topic</th><th>Entity</th><th>Proximity</th>
         <th>Label</th><th>High-rel docs</th></tr></thead>
         <tbody>{prox_rows}</tbody></table>
 
-      <h2 class="m3-h2">4 · Citation ledger — linked vs unlinked vs omitted</h2>
+      <h2 class="m3-h2">4 | Citation ledger  -  linked vs unlinked vs omitted</h2>
       <table class="m3-table"><thead><tr><th>Entity</th><th>Linked</th><th>Unlinked</th><th>Omitted</th><th>Rate</th></tr></thead>
         <tbody>{ent_rows}</tbody></table>
 
-      <h2 class="m3-h2">5 · High-density off-page target list (all targets)</h2>
+      <h2 class="m3-h2">5 | High-density off-page target list (all targets)</h2>
       <table class="m3-table"><thead><tr><th>URL</th><th>Type</th><th>Top topic</th>
         <th>Relevance</th><th>Rivals present</th></tr></thead>
         <tbody>{opt_rows}</tbody></table>
 
-      <h2 class="m3-h2">6 · Prioritized action plan (all directives with rationale)</h2>
+      <h2 class="m3-h2">6 | Prioritized action plan (all directives with rationale)</h2>
       <table class="m3-table"><thead><tr><th>Priority</th><th>Directive + rationale</th><th>Category</th>
         <th>Score</th></tr></thead><tbody>{rec_rows}</tbody></table>
 
-      <h2 class="m3-h2">7 · Token-density displacement plan (per topic)</h2>
+      <h2 class="m3-h2">7 | Token-density displacement plan (per topic)</h2>
       <table class="m3-table"><thead><tr><th>Topic</th><th>Leader to displace</th><th>Tokens needed</th><th>Brand density</th></tr></thead>
         <tbody>{td_rows}</tbody></table>
 
-      <h2 class="m3-h2">8 · Sentiment &amp; hallucination audit (per entity)</h2>
+      <h2 class="m3-h2">8 | Sentiment &amp; hallucination audit (per entity)</h2>
       <table class="m3-table"><thead><tr><th>Entity</th><th>Net sentiment</th><th>Risk windows</th><th>Verdict</th></tr></thead>
         <tbody>{sent_rows}</tbody></table>
 
-      <h2 class="m3-h2">9 · Synthetic retrieval queries (reverse-engineered prompts)</h2>
+      <h2 class="m3-h2">9 | Synthetic retrieval queries (reverse-engineered prompts)</h2>
       <table class="m3-table"><thead><tr><th>Entity</th><th>Prompt that retrieves it</th></tr></thead>
         <tbody>{syn_rows}</tbody></table>
 
-      <h2 class="m3-h2">10 · Semantic drift &amp; tracking</h2>
+      <h2 class="m3-h2">10 | Semantic drift &amp; tracking</h2>
       <table class="m3-table"><thead><tr><th>Topic</th><th>Signal</th><th>Delta</th></tr></thead>
         <tbody>{drift_rows}</tbody></table>
 
-      <h2 class="m3-h2">10b · Share-of-voice heatmap &amp; citation funnel (visual)</h2>
+      <h2 class="m3-h2">10b | Share-of-voice heatmap &amp; citation funnel (visual)</h2>
       {heat}
       {funnel}
 
-      <h2 class="m3-h2">11 · Verification &amp; provenance (real-time trust)</h2>
+      <h2 class="m3-h2">11 | Verification &amp; provenance (real-time trust)</h2>
       {_stat_table(verify_rows)}
       <p class="verify-note">Verification is computed from the harvested corpus, HTTP provenance,
-      model authenticity and freshness grades — <b>verified = all live checks passed</b>. Raw evidence
+      model authenticity and freshness grades  -  <b>verified = all live checks passed</b>. Raw evidence
       ships in <span class="m3-code">report.json</span> and <span class="m3-code">/api/verify/{job_id}</span>.</p>
 
-      <h2 class="m3-h2">12 · Download &amp; share the full deliverables</h2>
+      <h2 class="m3-h2">12 | Download &amp; share the full deliverables</h2>
       {share}
       {downloads}
-      <p class="verify-note">Next: re-run or schedule this brand weekly — deltas land automatically in
+      <p class="verify-note">Next: re-run or schedule this brand weekly  -  deltas land automatically in
       <b>History &amp; Trends</b> with per-topic drift alerts. Target the off-page list top-down; each win
       moves both invisibility and share-of-voice in the next audit.</p>
     </section>""")

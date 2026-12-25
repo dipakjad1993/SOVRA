@@ -1,4 +1,4 @@
-"""RAGAS / DeepEval-style quality gates (P0 — closes EVAL.md open item).
+"""RAGAS / DeepEval-style quality gates (P0  -  closes EVAL.md open item).
 
 Metrics (all computed from REAL report evidence, no LLM needed offline):
 * faithfulness: 1 - contradiction_rate (poisoning contradictions + ghost cites)
@@ -86,5 +86,5 @@ def _fix_for_gate(gate: str, report: Dict, config) -> str:
     if gate == "context_precision":
         return ("Tighten retrieval: raise per-topic thresholds, prune low-relevance docs, "
                 "add BM25-friendly exact brand strings to canonical pages.")
-    return ("Expand coverage: publish one page per uncovered topic (no mass fan-out pages — "
+    return ("Expand coverage: publish one page per uncovered topic (no mass fan-out pages  -  "
             "scaled abuse), earn one UGC + one press citation per topic.")

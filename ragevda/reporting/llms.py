@@ -1,12 +1,12 @@
 """llms.txt + agent.json + MCP manifest generator (P0).
 
-Google (May 15 2026): no ranking boost — still mandatory for Perplexity/ChatGPT
+Google (May 15 2026): no ranking boost  -  still mandatory for Perplexity/ChatGPT
 retrieval. Generates from REAL report data (never templated fluff):
 
-* ``llms.txt`` — brand summary, top topics, key URLs, contact/pricing hooks;
-* ``llms-full.txt`` — per-topic brief + displacement actions;
-* ``agent.json`` — pricing/stock tool endpoints for AI agents;
-* ``.well-known/mcp.json`` — MCP server manifest (get_pricing/check_stock).
+* ``llms.txt``  -  brand summary, top topics, key URLs, contact/pricing hooks;
+* ``llms-full.txt``  -  per-topic brief + displacement actions;
+* ``agent.json``  -  pricing/stock tool endpoints for AI agents;
+* ``.well-known/mcp.json``  -  MCP server manifest (get_pricing/check_stock).
 """
 from __future__ import annotations
 
@@ -67,7 +67,7 @@ def build_mcp_manifest(report: Dict, config) -> Dict:
 def build_webmcp(report: Dict, config) -> Dict:
     """WebMCP manifest (Chrome 149 origin trial, navigator.modelContext).
 
-    Google Search Central (2026): llms.txt has zero ranking/AIO effect —
+    Google Search Central (2026): llms.txt has zero ranking/AIO effect  - 
     keep it lean for Cursor/Claude Code only. The PRIORITY surface is
     /.well-known/webmcp.json + /mcp.json + /agent.json (declarative tools
     -> imperative modelContext calls). This manifest is WebMCP-ready.

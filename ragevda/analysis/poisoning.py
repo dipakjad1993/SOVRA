@@ -247,7 +247,7 @@ def analyze_poisoning(docs, config) -> Dict:
         "brand_generated_phrase_hits": brand_generated_hits,
         "verified": False,
         "estimate": True,
-        "method": ("HEURISTIC TRIAGE ESTIMATE — thin-content + toxic-co-citation + "
+        "method": ("HEURISTIC TRIAGE ESTIMATE  -  thin-content + toxic-co-citation + "
                    "link-density + machine-generated-repetition heuristics. "
                    "Use only for manual review prioritisation, never as an ML "
                    "probability or verified penalty."),

@@ -9,7 +9,7 @@ intents dominate the audit.
   patterns mined from harvested titles/snippets when available).
 * Volume weighting: uses prompt_volume repeats + optional per-prompt weights;
   every expanded prompt carries weight so SoV aggregates are traffic-aware.
-* All prompts real strings — never sent anywhere without paid keys; the
+* All prompts real strings  -  never sent anywhere without paid keys; the
   Answer Harvester consumes them when configured (multi + 5-10 repeats).
 """
 from __future__ import annotations

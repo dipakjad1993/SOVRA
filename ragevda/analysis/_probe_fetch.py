@@ -72,7 +72,7 @@ def main() -> None:
         return
     try:
         print(json.dumps(_fetch(sys.argv[1])))
-    except Exception:  # noqa: BLE001 — best effort; parent treats {} as None
+    except Exception:  # noqa: BLE001  -  best effort; parent treats {} as None
         print("{}")
 
 

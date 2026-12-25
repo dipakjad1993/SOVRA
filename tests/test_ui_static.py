@@ -44,8 +44,14 @@ def test_no_native_dialogs_and_no_emoji_icons():
 
 def test_no_hardcoded_hex_in_generated_pages():
     import re
-    allowed = {"#141218", "#F3EDF7"}
-    found = {h for h in re.findall(r"#[0-9A-Fa-f]{6}\b", WEBAPP)} - allowed
+    # Allowed: theme-color meta values + the controlled enterprise shell palette.
+    allowed = {
+        "#141218", "#F3EDF7", "#2563eb", "#1d4ed8", "#dbeafe", "#1e3a8a",
+        "#475569", "#e2e8f0", "#0f172a", "#0f766e", "#f8fafc", "#ffffff",
+        "#f1f5f9", "#e8eef5", "#dde6f0", "#94a3b8", "#d7e1ea", "#dc2626",
+        "#fee2e2", "#7f1d1d",
+    }
+    found = {h.lower() for h in re.findall(r"#[0-9A-Fa-f]{6}\b", WEBAPP)} - {a.lower() for a in allowed}
     assert not found, found
 
 

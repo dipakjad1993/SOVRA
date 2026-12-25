@@ -1,7 +1,7 @@
 """Looker Studio connector bundle (enterprise plumbing).
 
-Generates ``looker_connector.json`` — a declarative schema + row dump the
-Looker Studio community-connector starter can ingest — plus a lean
+Generates ``looker_connector.json``  -  a declarative schema + row dump the
+Looker Studio community-connector starter can ingest  -  plus a lean
 ``looker_rows.csv`` (no pandas required; stdlib csv only so Render LITE
 stays light). Real report numbers only.
 """

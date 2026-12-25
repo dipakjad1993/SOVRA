@@ -84,7 +84,7 @@ def run_advanced(ctx, config, proximity_rows, citation_result,
     finally:
         llm_engine.close()
 
-    # 9. C-suite Visibility Score (Semrush-style, auditable) — needs
+    # 9. C-suite Visibility Score (Semrush-style, auditable)  -  needs
     # proximity/citation/invisibility already computed; build a minimal
     # interim report view. Fail-open: never aborts the audit.
     try:
@@ -244,7 +244,7 @@ def run_advanced(ctx, config, proximity_rows, citation_result,
         result["volatility"] = {"overall": {"status": "UNKNOWN"}, "citation_decay": []}
 
     # 18. Signal ROI ledger (Ahrefs Brand Radar 2026 evidence joined to run
-    # metrics) — the CMO card that inverts the 2016 playbook with data.
+    # metrics)  -  the CMO card that inverts the 2016 playbook with data.
     try:
         from .signal_roi import signal_roi_report
         result["signal_roi"] = signal_roi_report(

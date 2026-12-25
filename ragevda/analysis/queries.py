@@ -181,7 +181,7 @@ def generate_synthetic(ctx, limit: int = 12) -> Dict:
         "verified": False,
         "estimate": True,
         "live_observed": False,
-        "note": ("SYNTHETIC ESTIMATE — plausible retrieval prompts for the entity's "
+        "note": ("SYNTHETIC ESTIMATE  -  plausible retrieval prompts for the entity's "
                  "dominant topics (derived from real proximity + window "
                  "topics). Corpus-evidence phrases are verbatim sentence "
                  "fragments from the entity's own retrieved documents. NEVER "

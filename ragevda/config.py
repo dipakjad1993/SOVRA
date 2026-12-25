@@ -97,7 +97,7 @@ LEGACY_ENGINE_MATRIX = [
 
 # Query-intent templates applied to each topic. Each intent captures a
 # different retrieval surface (informational / transactional / comparison /
-# research / local / qa — the 2026 standard set). Legacy commercial /
+# research / local / qa  -  the 2026 standard set). Legacy commercial /
 # navigational keys are still accepted via ``query_templates`` for
 # back-compat but are NOT default intents (navigational never triggers AIO
 # citations; commercial duplicates transactional).
@@ -255,7 +255,7 @@ class RunConfig:
     # --- P0: Live LLM Answer Harvester (GEO) -------------------------------
     # Query real answer engines 5-10x per prompt, parse citations + answer
     # text. Providers: brave | tavily | exa (API keys via env). Without this
-    # the tool is not a GEO tool — SERP scraping alone is insufficient.
+    # the tool is not a GEO tool  -  SERP scraping alone is insufficient.
     answer_harvester: str = "multi"        # off | brave | tavily | exa | multi
     answer_repeats: int = 5              # 5-10x per prompt (probabilistic noise)
     answer_engines: List[str] = field(default_factory=lambda: ["perplexity", "chatgpt", "gemini"])
@@ -270,13 +270,13 @@ class RunConfig:
     prompt_volume: int = 5               # repeats per prompt frame x persona
 
     # --- P0: UGC corpus (Reddit + YouTube core; TikTok OPTIONAL plugin via
-    # paid SERP API only — scraper is fragile/auth-walled/TOS-risk) ---------
+    # paid SERP API only  -  scraper is fragile/auth-walled/TOS-risk) ---------
     ugc_reddit: bool = True
     ugc_youtube: bool = True
     ugc_tiktok: bool = False
     youtube_api_key: Optional[str] = None
 
-    # --- P0: llms.txt + MCP (HYGIENE P2 — coding agents only, zero AIO/ranking
+    # --- P0: llms.txt + MCP (HYGIENE P2  -  coding agents only, zero AIO/ranking
     # effect per Google May-2026 guide; kept lean, off by default) ------------
     generate_llms_txt: bool = False
     site_base_url: Optional[str] = None
@@ -491,7 +491,7 @@ class RunConfig:
         # NOTE: legal company suffixes (Ltd/Inc/LLC/...) are legitimate inside
         # a full name ("Foo Ltd" passes). A suffix ALONE as an entry almost
         # always means a comma split a company name ("Foo, Ltd" -> ["Foo",
-        # "Ltd"]) — that gets a specific, actionable error naming the field.
+        # "Ltd"])  -  that gets a specific, actionable error naming the field.
         _GENERIC_NAMES = {
             "acme", "widget", "corp", "company", "enterprise", "software",
             "product", "brand", "business", "inc", "llc", "ltd", "group",
@@ -501,7 +501,7 @@ class RunConfig:
             "your primary industry topic", "your secondary topic",
             "your tertiary topic",
         }
-        # Standalone legal suffixes: never a complete company name — flag with
+        # Standalone legal suffixes: never a complete company name  -  flag with
         # a comma-split hint instead of the generic placeholder message.
         _BARE_SUFFIXES = {
             "ltd", "inc", "llc", "corp", "corp.", "ltd.", "inc.", "llc.",
@@ -515,7 +515,7 @@ class RunConfig:
             name = raw.strip().lower().rstrip(".")
             if name in _BARE_SUFFIXES:
                 raise ValueError(
-                    f"{label} is just {raw.strip()!r} — that's a company suffix, "
+                    f"{label} is just {raw.strip()!r}  -  that's a company suffix, "
                     f"not a complete name. This usually means a comma split a "
                     f"company name (e.g. 'Foo, Ltd'). Enter the full name "
                     f"without the comma (e.g. 'Foo Ltd')."
@@ -523,7 +523,7 @@ class RunConfig:
             if name in _GENERIC_NAMES or name.startswith("your ") or name.startswith("competitor"):
                 raise ValueError(
                     f"{label} {raw.strip()!r} looks like a placeholder/generic demo value. "
-                    "Use your REAL brand/company/topic names — generic placeholders "
+                    "Use your REAL brand/company/topic names  -  generic placeholders "
                     "produce useless generic output and are blocked."
                 )
 
@@ -770,7 +770,7 @@ class RunConfig:
                     continue
                 if _cur == 0 or _cur > _cap:
                     # max_pages/max_search_queries treat 0 as unlimited,
-                    # which is never safe on LITE — clamp those too.
+                    # which is never safe on LITE  -  clamp those too.
                     logger.warning(
                         "RAGEVDA_LITE: clamping %s=%s to %s (512MB box; "
                         "unset RAGEVDA_LITE for full scope)",

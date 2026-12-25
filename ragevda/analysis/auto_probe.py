@@ -9,7 +9,7 @@ When the operator supplies only a brand name OR a business/homepage URL in the
 * runs budgeted keyless web searches (DDG) for topics, competitors, alternatives,
 * reads schema.org JSON-LD, feed links, meta keywords/headings, navigation
   labels, entity phrases, geo/language/currency indicators,
-* and derives a default for **every** input field in the web form — brand,
+* and derives a default for **every** input field in the web form  -  brand,
   topics, competitors, crawl depth, locality, harvester, search intent, engine
   matrix, entity weighting + ontology aliases, query templates, SERP footprints,
   content feeds, embedding/spacy models, chunk/density/retrieval knobs and
@@ -78,7 +78,7 @@ def _subprocess_json(helper: str, arg: str, env: Dict[str, str],
             timeout=budget,
             env=env,
         )
-    except Exception:  # noqa: BLE001 — TimeoutExpired, OSError, ...
+    except Exception:  # noqa: BLE001  -  TimeoutExpired, OSError, ...
         return {}
     if proc.returncode != 0:
         return {}
@@ -225,7 +225,7 @@ def _search(
         except Exception as exc:  # noqa: BLE001
             last_exc = exc
             # A refused local proxy / missing DNS record / rate-limit is not
-            # going to heal within the retry window — move to the next engine.
+            # going to heal within the retry window  -  move to the next engine.
             continue
     if last_exc is not None:
         logger.warning("probe search failed for %r: %s", query, last_exc)
@@ -252,7 +252,7 @@ def _plausible_home(candidate: str, data: Optional[Dict[str, Any]]) -> bool:
     reg = _registrable_domain(candidate)
     fin = _registrable_domain((data.get("final_url") or candidate or ""))
     if not reg or fin != reg:
-        return False  # thehindu.net → nametrade.biz: parked, not a brand site
+        return False  # thehindu.net -> nametrade.biz: parked, not a brand site
     sample = ((data.get("title") or "") + " " +
               (data.get("html") or "")[:4000]).lower()
     if _PARKED_PAT.search(sample):
@@ -282,7 +282,7 @@ def _brand_from_domain(url: str) -> str:
     base = dom.split(".")[0] if dom else ""
     words = re.split(r"[-_]", base)
     brand = " ".join(w.capitalize() for w in words if w)
-    # camelCase split for single-word domains like "openai" → "Open AI"
+    # camelCase split for single-word domains like "openai" -> "Open AI"
     if len(brand.split()) == 1 and brand and len(brand) > 6:
         brand = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", brand)
         brand = " ".join(w.capitalize() for w in brand.split() if w)
@@ -290,8 +290,8 @@ def _brand_from_domain(url: str) -> str:
 
 
 def _clean_brand(name: str) -> str:
-    name = re.sub(r"\s*[|·•]\s*.*$", "", name)
-    name = re.sub(r"\s+[-–—]\s+.*$", "", name)
+    name = re.sub(r"\s*[||•]\s*.*$", "", name)
+    name = re.sub(r"\s+[-- - ]\s+.*$", "", name)
     name = re.sub(r"\b(home|official website|official site|homepage)\b",
                   "", name, flags=re.I)
     return re.sub(r"\s+", " ", name).strip()
@@ -543,14 +543,14 @@ def _topics_from_html(html: str, text: str, title: str) -> List[str]:
 
 
 def _clean_title(raw: str) -> str:
-    """Strip trailing site-name suffixes ('Foo Bar - GitHub', 'Foo · GitHub')
+    """Strip trailing site-name suffixes ('Foo Bar - GitHub', 'Foo | GitHub')
     and stray separators so titles read as plain phrases."""
     s = raw.strip()
-    s = re.sub(r"\s*[-|·—]\s*([A-Z][A-Za-z0-9&'\. ]{1,40})$", "", s)
-    for sep in (" - ", " | ", " · ", " — ", " ~ "):
+    s = re.sub(r"\s*[-|| - ]\s*([A-Z][A-Za-z0-9&'\. ]{1,40})$", "", s)
+    for sep in (" - ", " | ", " | ", "  -  ", " ~ "):
         if sep in s:
             s = s.split(sep)[0].strip()
-    return s.strip("'\" -|·—")
+    return s.strip("'\" -|| - ")
 
 
 def _topics_from_search(
@@ -586,7 +586,7 @@ def _topics_from_search(
 _COMPARE_PAT = re.compile(
     r"(?:vs\.?|versus|alternative[s]?\s+to|competitor[s]?\s*(?:of|for|to|:)?|"
     r"compared? to|compared? with|rather than|instead of|like)\s+"
-    r"([A-Z][A-Za-z0-9&'’\.\- ]{1,60})",
+    r"([A-Z][A-Za-z0-9&''\.\- ]{1,60})",
     re.I,
 )
 
@@ -682,7 +682,7 @@ def _extract_org_phrases(text: str, brand: str = "") -> List[str]:
                    "database", "search", "engine", "engines", "queries"}
     phrases: List[str] = []
     for m in re.finditer(
-        r"\b([A-Z][A-Za-z0-9&'’]+(?:\s+[A-Z][A-Za-z0-9&'’]+){0,2})\b",
+        r"\b([A-Z][A-Za-z0-9&'']+(?:\s+[A-Z][A-Za-z0-9&'']+){0,2})\b",
         text,
     ):
         p = m.group(1).strip()
@@ -706,7 +706,7 @@ def _extract_org_phrases(text: str, brand: str = "") -> List[str]:
             elif text[m.end():].lstrip().startswith(","):
                 pass  # appeared as an item in a comma list ('Adidas, Puma,')
             else:
-                continue  # lone generic Capitalized word → junk
+                continue  # lone generic Capitalized word -> junk
         else:
             first = words[0].lower().strip(".,;:!?")
             last = words[-1].lower().strip(".,;:!?")
@@ -724,7 +724,7 @@ def _extract_org_phrases(text: str, brand: str = "") -> List[str]:
             # also require at least one alphabetic char obviously already true
             pass
         # forbid punctuation-only or bracketed leftovers
-        p2 = re.sub(r"[^A-Za-z0-9&'’ .-]", "", p).strip(" .-")
+        p2 = re.sub(r"[^A-Za-z0-9&'' .-]", "", p).strip(" .-")
         if len(p2) < 2:
             continue
         phrases.append(p2)
@@ -751,7 +751,7 @@ def _competitors_on_page(text: str, brand: str) -> List[str]:
 
 # Generic single/common nouns that search-result parsing mistakes for rival
 # brand names (nav labels, section names, CTAs). A candidate is rejected when
-# it IS one of these, or when EVERY word in it is generic — so "News UK" and
+# it IS one of these, or when EVERY word in it is generic  -  so "News UK" and
 # "KM Media Group" survive (UK/KM are distinctive) while "Funding" dies.
 _GENERIC_ENTITY_WORDS = frozenset({
     "funding", "news", "media", "group", "company", "companies", "home",
@@ -804,12 +804,12 @@ def _sanitize_entities(names: List[str], brand: str) -> List[str]:
                 or (brand_clean and brand_clean in c.lower()):
             continue
         words = [w.strip(".,;:!?()").lower() for w in c.split()]
-        words = [re.sub(r"['’]s$", "", w) for w in words]
+        words = [re.sub(r"['']s$", "", w) for w in words]
         words = [w for w in words if w]
         if not words:
             continue
         if words[0] in _CTA_FIRST_WORDS:
-            continue  # "Discover The Guardian" — CTA copy, not a rival
+            continue  # "Discover The Guardian"  -  CTA copy, not a rival
         if _is_generic_entity(" ".join(words)):
             continue
         # brand-stem overlap ("Guardian News" vs brand "Theguardian") means
@@ -1069,7 +1069,7 @@ def _ontology_from_page(text: str, brand: str):
               "where", "more", "new", "about", "discover", "shop", "buy",
               "browse", "login", "register", "checkout", "find", "your"}
     for m in re.finditer(
-        r"\b" + re.escape(brand) + r"\s+([A-Z][A-Za-z0-9&'’€\-\+ ]{1,24})\b",
+        r"\b" + re.escape(brand) + r"\s+([A-Z][A-Za-z0-9&''€\-\+ ]{1,24})\b",
         text,
     ):
         p = m.group(1).strip()
@@ -1146,7 +1146,7 @@ def _sitemap_sub_targets(html: str, base: str) -> List[str]:
 
 
 def _topics_from_feed_urls(feeds: List[str]) -> List[str]:
-    """Turn RSS feed hrefs into labelled topic names — a newspapers' /rss/sport.xml
+    """Turn RSS feed hrefs into labelled topic names  -  a newspapers' /rss/sport.xml
     is a genuinely real 'Sports' topic, no scraping required."""
     out: List[str] = []
     for u in feeds or []:
@@ -1309,7 +1309,7 @@ def probe(input_text: str, depth: int = 8) -> Dict[str, Any]:
     else:
         brand_hint = input_text
         # brand-only input: probe the plausible registrable domains in
-        # parallel and use whichever actually responds ('thehindu' → thehindu.com)
+        # parallel and use whichever actually responds ('thehindu' -> thehindu.com)
         slug = re.sub(r"[^a-z0-9]", "", brand_hint.lower())
         candidates = [
             f"https://{slug}.com",
@@ -1423,7 +1423,7 @@ def probe(input_text: str, depth: int = 8) -> Dict[str, Any]:
         brand = _brand_from_domain(url) if url else None
     if not brand and brand_hint:
         brand = brand_hint
-        # 'nike' → 'Nike' when the operator typed an all-lowercase hint
+        # 'nike' -> 'Nike' when the operator typed an all-lowercase hint
         if brand == brand.lower():
             brand = brand.title()
     if not brand:
@@ -1433,9 +1433,9 @@ def probe(input_text: str, depth: int = 8) -> Dict[str, Any]:
     if not brand:
         return {}
 
-    # a brand-only request that resolved to a live homepage (e.g. hint →
+    # a brand-only request that resolved to a live homepage (e.g. hint ->
     # thehindu.com) gets its discovery scan started as soon as the domain is
-    # known — searches below then overlap with it.
+    # known  -  searches below then overlap with it.
     if url and not scan_started:
         th_scan.start()
         scan_started = True
@@ -1474,7 +1474,7 @@ def probe(input_text: str, depth: int = 8) -> Dict[str, Any]:
     final_url = (fetched or {}).get("final_url") or ""
     feeds = _discover_feeds(page_html, final_url or base_url) if page_html else []
 
-    # --- Robots → sitemap → document count -------------------------------
+    # --- Robots -> sitemap -> document count -------------------------------
     sitemap_url = None
     robots = ""
     for u, d in (scan or {}).items():
@@ -1489,7 +1489,7 @@ def probe(input_text: str, depth: int = 8) -> Dict[str, Any]:
     doc_count, has_news = _site_size_indicators(page_html, scan, base_url)
 
     # --- Real topics from news sitemaps (Google news feeds give actual
-    #     current headlines — genuine 2026 editorial topics, not invented).
+    #     current headlines  -  genuine 2026 editorial topics, not invented).
     news_topics: List[str] = []
     sitemap_body = ""
     for u, d in (scan or {}).items():
@@ -1545,7 +1545,7 @@ def probe(input_text: str, depth: int = 8) -> Dict[str, Any]:
             brand)
     competitors_incomplete = False
     if not competitors:
-        # never invent placeholder names — flag for the UI instead
+        # never invent placeholder names  -  flag for the UI instead
         competitors_incomplete = True
 
     # --- Locality ---------------------------------------------------------
@@ -1586,7 +1586,7 @@ def probe(input_text: str, depth: int = 8) -> Dict[str, Any]:
 
     # --- Search intent -----------------------------------------------------
     search_intent = _score_intent(page_text) if page_text else "informational"
-    # publishing/news brands are editorial by nature — 'subscribe now' etc.
+    # publishing/news brands are editorial by nature  -  'subscribe now' etc.
     # in the footer must not flip them to transactional/commercial
     if has_news or " news" in brand.lower():
         search_intent = "informational"

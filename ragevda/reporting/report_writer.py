@@ -1,4 +1,4 @@
-"""Consolidated report writer — the 5-output contract (2026).
+"""Consolidated report writer  -  the 5-output contract (2026).
 
 Replaces the 22-file sprawl: every audit emits EXACTLY
   report.json (machine) + dashboard.html (human) + corpus.duckdb +

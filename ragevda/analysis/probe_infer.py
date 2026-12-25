@@ -1,9 +1,9 @@
 """Probe inference split (god-file refactor part 3/3).
 
 auto_probe.py (1565L) is now a facade over:
-  _probe_fetch.py — killable homepage fetch subprocess
-  _probe_scan.py  — parallel discovery scan subprocess
-  probe_infer.py  — THIS file: intent/entity/geo inference from evidence
+  _probe_fetch.py  -  killable homepage fetch subprocess
+  _probe_scan.py   -  parallel discovery scan subprocess
+  probe_infer.py   -  THIS file: intent/entity/geo inference from evidence
 
 Nothing is fabricated: every inference returns (value, evidence, confidence).
 """

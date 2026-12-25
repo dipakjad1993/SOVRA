@@ -183,7 +183,7 @@ def analyze_engine_matrix(ctx, citation_result, invisibility_result) -> Dict:
         for eng in engines:
             if eng not in ENGINE_PROFILES:
                 logger.warning(
-                    "unknown engine %r — using Google AI Overviews weights as "
+                    "unknown engine %r  -  using Google AI Overviews weights as "
                     "documented assumption, not measurement", eng)
             profile = ENGINE_PROFILES.get(eng, ENGINE_PROFILES.get(
                 "Google AI Overviews", {}))
@@ -244,7 +244,7 @@ def analyze_engine_matrix(ctx, citation_result, invisibility_result) -> Dict:
         "verified": False,
         "estimate": True,
         "live_observed": False,
-        "method": ("HEURISTIC ESTIMATE — per-engine SoV from real on-page features "
+        "method": ("HEURISTIC ESTIMATE  -  per-engine SoV from real on-page features "
                    "(authority, recency, verbosity, title-directness, "
                    "entity-richness) measured live from the corpus; engine "
                    "differentiation is emergent, not a fixed affinity table. "

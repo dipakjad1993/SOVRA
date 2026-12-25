@@ -53,9 +53,9 @@ def chunk_text(text: str, max_chars: int = 400, overlap: int = 40) -> List[str]:
     """Split a long document into overlapping semantic windows.
 
     UNIFIED SPLITTER (fixes double-chunking bug): this is now a thin wrapper
-    over :func:`ragevda.analysis.chunking.token_windows` — the SAME
+    over :func:`ragevda.analysis.chunking.token_windows`  -  the SAME
     sentence-aware BPE packer used for density/retrieval. ``max_chars`` is
-    converted to a token budget (≈4 chars/token) so embeddings and density
+    converted to a token budget (~4 chars/token) so embeddings and density
     measure IDENTICAL windows. Sentence boundaries are never broken.
     """
     text = normalize_text(text)

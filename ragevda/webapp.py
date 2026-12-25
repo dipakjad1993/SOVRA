@@ -8,8 +8,8 @@ A self-contained Flask app that provides:
   job emits real phase markers, incremental log lines and an elapsed timer.
 * **A jobs board** with queued/running/failed/done states, retry, cancel and
   per-job deep links (``/jobs/<id>`` restores the working step).
-* **Real outputs** — dashboard, CSVs, JSON, PDF and a one-click ZIP bundle.
-* **Settings / integrations** — SearXNG, Ollama, Slack webhook and API key
+* **Real outputs**  -  dashboard, CSVs, JSON, PDF and a one-click ZIP bundle.
+* **Settings / integrations**  -  SearXNG, Ollama, Slack webhook and API key
   managed in the UI instead of YAML only.
 * **One shell** across every page: consistent nav, theme and density controls.
 
@@ -97,7 +97,7 @@ except Exception:  # theme module pulls zero heavy deps; guard anyway
 WEB_STYLE = _WEB_STYLE
 
 # Order matters: first matching keyword wins.
-# Note: the pipeline's own "audit complete" log line must NOT be mapped to 100 —
+# Note: the pipeline's own "audit complete" log line must NOT be mapped to 100  - 
 # it can arrive while other worker threads are still flushing logs (which would
 # leave the bar at 100% + a stale stage while work continues). Only the wrapper
 # in _run_job() sets 100, strictly after run() returned.
@@ -121,7 +121,7 @@ _PROGRESS_RULES = [
     ("dedupe corpus", 73, "De-duplicating corpus"),
     ("augmenting corpus", 40, "Augmenting corpus (feeds/UGC)"),
     ("ugc harvest", 44, "Harvesting UGC (reddit/youtube/tiktok)"),
-    ("ugc budget exhausted", 50, "UGC time-box reached — continuing"),
+    ("ugc budget exhausted", 50, "UGC time-box reached  -  continuing"),
     ("answer harvest", 52, "Harvesting live answers"),
     ("harvest plan", 8, "Planning search queries"),
     ("downloading sentiment model", 91, "Downloading sentiment model (one-time)"),
@@ -134,7 +134,7 @@ _PROGRESS_RULES = [
     ("embedding", 80, "Embedding documents"),
     ("harvested", 72, "Corpus built"),
     ("capped candidates", 38, "Preparing fetch list"),
-    ("harvest deadline", 71, "Harvest time-box reached — continuing"),
+    ("harvest deadline", 71, "Harvest time-box reached  -  continuing"),
     ("fetched", None, "Fetching pages"),          # special-cased below
     ("fetching", 42, "Fetching pages"),
     ("raw results", None, "Harvesting search results"),  # special-cased below
@@ -187,7 +187,7 @@ def _progress_from_msg(job: Dict, msg: str) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Form helpers — explicit boolean parsing (unchecked is not explicit false)
+# Form helpers  -  explicit boolean parsing (unchecked is not explicit false)
 # ---------------------------------------------------------------------------
 def _parse_bool(value, default: bool = False) -> bool:
     if value is None:
@@ -292,7 +292,7 @@ def _start_run(profile: dict) -> str:
         except (TypeError, ValueError):
             return default
 
-    # "Entity|weight" or "Entity|alias1,alias2" — feeds both weights & ontology.
+    # "Entity|weight" or "Entity|alias1,alias2"  -  feeds both weights & ontology.
     ontology = {}
     entity_weights: Dict[str, float] = {}
     for line in (profile.get("entity_weighting") or profile.get("ontology_aliases") or "").splitlines():
@@ -463,61 +463,52 @@ _NAV_ITEMS = [
 ]
 
 _SHELL_CSS = """
-.skip-link{position:absolute;left:-9999px;top:0;z-index:200;background:var(--m3-primary);
-  color:var(--m3-on-primary);padding:12px 18px;border-radius:0 0 12px 0;font-weight:700}
-.skip-link:focus{left:0}
-.shell-bar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:12px;flex-wrap:wrap;
-  padding:12px 24px;background:var(--m3-surface-container);border-bottom:1px solid var(--m3-outline-variant)}
-.shell-brand{font-weight:800;font-size:16px;color:var(--m3-on-surface);text-decoration:none;display:flex;align-items:center;gap:10px}
-.shell-logo{width:34px;height:34px;border-radius:11px;display:flex;align-items:center;justify-content:center;
-  background:linear-gradient(135deg,var(--m3-primary),var(--m3-tertiary));color:var(--m3-on-primary);font-size:13px}
-.shell-nav{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
-.shell-nav a{padding:8px 14px;border-radius:99px;text-decoration:none;font-weight:700;font-size:13px;
-  color:var(--m3-on-surface-variant);min-height:24px;display:inline-flex;align-items:center}
-.shell-nav a:hover{background:color-mix(in srgb,var(--m3-primary) 10%,transparent);color:var(--m3-on-surface)}
-.shell-nav a[aria-current="page"]{background:var(--m3-secondary-container);color:var(--m3-on-secondary-container)}
-.shell-tool{background:var(--m3-surface-container-high);color:var(--m3-on-surface);border:1px solid var(--m3-outline-variant);
-  border-radius:99px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer;font-family:var(--m3-font);min-height:24px}
-.shell-wrap{max-width:1280px;margin:0 auto;padding:26px 24px 56px}
+body.light,.light{--m3-primary:#2563eb;--m3-on-primary:#fff;--m3-primary-container:#dbeafe;--m3-on-primary-container:#1e3a8a;
+  --m3-secondary:#475569;--m3-secondary-container:#e2e8f0;--m3-on-secondary-container:#0f172a;
+  --m3-tertiary:#0f766e;--m3-surface:#f8fafc;--m3-surface-container-low:#ffffff;--m3-surface-container:#f1f5f9;
+  --m3-surface-container-high:#e8eef5;--m3-surface-container-highest:#dde6f0;--m3-on-surface:#0f172a;
+  --m3-on-surface-variant:#475569;--m3-outline:#94a3b8;--m3-outline-variant:#d7e1ea;--m3-error:#dc2626;
+  --m3-error-container:#fee2e2;--m3-on-error-container:#7f1d1d;--m3-scrim:rgba(15,23,42,.32)}
+*{box-sizing:border-box}body{margin:0;background:var(--m3-surface);color:var(--m3-on-surface);
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased}
+.skip-link{position:absolute;left:-9999px;top:0;z-index:200;background:var(--m3-primary);color:var(--m3-on-primary);
+  padding:12px 18px;border-radius:0 0 12px 0;font-weight:700}.skip-link:focus{left:0}
+.shell-bar{position:sticky;top:0;z-index:20;display:flex;gap:10px;align-items:center;max-width:1400px;margin:0 auto;padding:14px 24px;flex-wrap:wrap;background:color-mix(in srgb,var(--m3-surface) 90%,transparent);backdrop-filter:saturate(140%) blur(14px);border-bottom:1px solid var(--m3-outline-variant)}
+.shell-brand{display:flex;gap:10px;align-items:center;margin-right:10px;text-decoration:none;color:var(--m3-on-surface);font-size:18px;font-weight:700;letter-spacing:-.02em}
+.shell-logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}
+.shell-nav{display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-left:auto}
+.shell-nav a,.shell-tool{padding:9px 12px;border-radius:10px;text-decoration:none;font-weight:600;font-size:13px;
+  min-height:24px;display:inline-flex;align-items:center;color:var(--m3-on-surface-variant);background:transparent;
+  border:1px solid transparent;font-family:inherit}
+.shell-nav a:hover,.shell-tool:hover{background:color-mix(in srgb,var(--m3-on-surface) 5%,transparent);color:var(--m3-on-surface)}
+.shell-nav a[aria-current="page"]{background:color-mix(in srgb,var(--m3-primary) 12%,transparent);color:var(--m3-primary)}
+.shell-tool{border-color:var(--m3-outline-variant);cursor:pointer}
+.shell-wrap{max-width:1400px;margin:0 auto;padding:24px 24px 32px}
 .shell-wrap:focus{outline:none}
-.shell-footer{color:var(--m3-on-surface-variant);font-size:12.5px;border-top:1px solid var(--m3-outline-variant);
-  margin-top:36px;padding-top:16px;line-height:1.7}
-.shell-footer a,.footer a{text-decoration:underline}
-.job-actions{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}
-.job-actions a,.job-actions button{background:var(--m3-surface-container-high);color:var(--m3-on-surface);
-  border:1px solid var(--m3-outline-variant);border-radius:99px;padding:4px 12px;font-size:12px;
-  font-weight:700;cursor:pointer;text-decoration:none;font-family:var(--m3-font);min-height:24px;
-  display:inline-flex;align-items:center;white-space:nowrap;transform:none;filter:none}
-.job-actions a:hover,.job-actions button:hover{border-color:var(--m3-primary);color:var(--m3-primary);
-  text-decoration:none;transform:none;filter:none}
-.job-actions button.danger{color:var(--m3-error)}
-.mini-bar{width:90px;height:8px;background:var(--m3-surface-container-high);border-radius:99px;
-  overflow:hidden;display:inline-block;vertical-align:middle}
-.mini-bar i{display:block;height:100%;background:var(--m3-primary);border-radius:99px}
-.log-tail{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;
-  color:var(--m3-on-surface-variant);max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
-.job-status{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;letter-spacing:.5px;
-  padding:3px 10px;border-radius:99px;border:1px solid var(--m3-outline-variant);
-  color:var(--m3-on-surface-variant);text-transform:uppercase}
-.job-status.running{border-color:var(--m3-primary);color:var(--m3-primary)}
-.job-status.done{border-color:var(--m3-tertiary);color:var(--m3-on-tertiary-container)}
-.job-status.error,.job-status.cancelled{border-color:var(--m3-error);color:var(--m3-on-error-container)}
-.m3-table thead th{position:sticky;top:0}
-.status-tag{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.6px;padding:2px 8px;
-  border-radius:99px;border:1px solid currentColor;white-space:nowrap}
-.status-improved{color:var(--m3-on-tertiary-container)}.status-worsened{color:var(--m3-on-error-container)}
-.gen-stamp{font-size:12px;color:var(--m3-on-surface-variant);font-variant-numeric:tabular-nums}
-.spark{display:inline-block;vertical-align:middle;width:96px;height:22px}
-.spark polyline{fill:none;stroke:var(--m3-primary);stroke-width:1.5}
-.spark .base{stroke:var(--m3-outline-variant);stroke-width:1}
-.empty-state{border:1px dashed var(--m3-outline-variant);border-radius:var(--m3-shape-l);
-  background:var(--m3-surface-container-low);padding:30px;text-align:center;margin:18px 0}
-.empty-state h2{margin:0 0 8px;font-size:20px}.empty-state p{color:var(--m3-on-surface-variant);
-  font-size:14px;max-width:640px;margin:0 auto 16px;line-height:1.65}
-.empty-state .empty-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
-.empty-state .sample{margin-top:18px;text-align:left;max-width:760px;margin-inline:auto;background:var(--m3-surface-container);
-  border:1px solid var(--m3-outline-variant);border-radius:var(--m3-shape-m);padding:14px 16px;font-size:13px;
-  color:var(--m3-on-surface-variant)}
+h2{margin:0 0 6px;font-size:28px;letter-spacing:-.03em;font-weight:750} p{color:var(--m3-on-surface-variant);line-height:1.7}
+.card{background:var(--m3-surface-container-low);border:1px solid var(--m3-outline-variant);border-radius:16px;padding:20px 22px;margin:16px 0;box-shadow:none}
+table{width:100%;border-collapse:separate;border-spacing:0} th,td{padding:12px 12px;text-align:left;border-bottom:1px solid var(--m3-outline-variant);font-size:13px;vertical-align:middle}
+th{font-size:12px;color:var(--m3-on-surface-variant);font-weight:650;white-space:nowrap;background:var(--m3-surface-container-low)}
+tbody tr:hover{background:color-mix(in srgb,var(--m3-on-surface) 3%, transparent)}
+a{color:var(--m3-primary)} .muted{color:var(--m3-on-surface-variant);font-size:13px}
+.m3-btn{display:inline-flex;align-items:center;gap:8px;background:var(--m3-primary);color:var(--m3-on-primary);border:none;
+  border-radius:10px;padding:10px 18px;font-weight:650;font-size:14px;cursor:pointer;text-decoration:none;font-family:inherit;min-height:42px}
+.m3-btn.outlined{background:transparent;color:var(--m3-primary);border:1px solid var(--m3-outline-variant)}
+.m3-input{background:var(--m3-surface);color:var(--m3-on-surface);border:1px solid var(--m3-outline-variant);
+  border-radius:10px;padding:11px 14px;font:inherit;width:100%;min-height:44px}
+.shell-footer{margin-top:28px;padding-top:18px;border-top:1px solid var(--m3-outline-variant);
+  color:var(--m3-on-surface-variant);font-size:12px;display:flex;gap:12px;flex-wrap:wrap}
+body.dense th,body.dense td{padding:7px 8px;font-size:12.5px} body.dense .card{padding:14px 16px}
+body.dense h2{font-size:24px}
+.page-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin:8px 0 18px;flex-wrap:wrap}
+.page-head p{margin:6px 0 0;max-width:760px}
+.kpi-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}
+.kpi{padding:16px;border:1px solid var(--m3-outline-variant);border-radius:14px;background:var(--m3-surface-container-low)}
+.kpi .v{font-size:24px;font-weight:750;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.kpi .l{font-size:12px;color:var(--m3-on-surface-variant);margin-top:4px}
+@media (max-width:900px){.kpi-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){.shell-wrap,.shell-bar{padding-left:16px;padding-right:16px}.kpi-row{grid-template-columns:1fr}}
 """
 
 _SHELL_SCRIPT = """
@@ -550,7 +541,7 @@ def _page(title: str, body: str, active: str = "") -> str:
     return f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#141218" id="metaTheme">
-<title>{_html_escape(title)} — SOVRA</title><style>{_PAGE_CSS}{_SHELL_CSS}</style></head>
+<title>{_html_escape(title)}  -  SOVRA</title><style>{_PAGE_CSS}{_SHELL_CSS}</style></head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
 <div class="shell-bar">
@@ -561,8 +552,8 @@ def _page(title: str, body: str, active: str = "") -> str:
 </div>
 <div class="shell-wrap" id="main" tabindex="-1">
 {body}
-<div class="shell-footer">SOVRA 3.0.0 · local, zero-cost, fully auditable ·
-  <a href="/jobs">Jobs</a> · <a href="/history">History</a> · <a href="/schedules">Schedules</a> · <a href="/settings">Settings</a></div>
+<div class="shell-footer">SOVRA 3.0.0 | local, zero-cost, fully auditable |
+  <a href="/jobs">Jobs</a> | <a href="/history">History</a> | <a href="/schedules">Schedules</a> | <a href="/settings">Settings</a></div>
 </div>
 <script>{_SHELL_SCRIPT}</script>
 </body></html>"""
@@ -704,7 +695,7 @@ def _notify_slack(job_id: str, status: str) -> None:
         return
     try:
         from urllib.request import Request, urlopen
-        payload = json.dumps({"text": f"SOVRA audit {job_id}: {status} — /jobs/{job_id}"}).encode()
+        payload = json.dumps({"text": f"SOVRA audit {job_id}: {status}  -  /jobs/{job_id}"}).encode()
         urlopen(Request(hook, data=payload, headers={"Content-Type": "application/json"}), timeout=5)
     except Exception as exc:  # noqa: BLE001
         logger.warning("slack notification failed: %s", exc)
@@ -732,20 +723,22 @@ def render_history_page(brand: str = None, old_id: str = None, new_id: str = Non
     runs = load_runs()
     if not runs:
         return _page("History & Trends", """
-        <div class="empty-state">
-          <h2>No audit runs recorded yet</h2>
-          <p>Once you run an audit, every run lands here with per-topic SoV,
-          invisibility, drift and a per-run verdict you can compare over time.
-          Start with the offline demo — 30 seconds, zero network.</p>
-          <div class="empty-actions">
-            <form method="post" action="/demo-run"><button class="m3-btn" type="submit">Run the offline demo</button></form>
-            <a class="m3-btn outlined" href="/demo">See a sample audit</a>
-            <a class="m3-btn outlined" href="/">Run a real audit</a>
+        <div class="page-head">
+          <div>
+            <p class="muted" style="margin:0 0 6px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;font-size:12px;">Performance tracking</p>
+            <h2>History &amp; Trends</h2>
+            <p>Track visibility movement across runs, compare deltas, and prove whether optimization work is improving AI-search presence.</p>
           </div>
-          <div class="sample"><b>Sample you will get:</b> target brand, 11 audited inputs,
-          a CRITICAL / WATCH / STRENGTH verdict, per-topic proximity and SoV tables,
-          citation ledger, prioritized actions, and a dashboard with every source
-          traceable to URL + hash + latency.</div>
+        </div>
+        <div class="empty-state">
+          <h2>No audit history yet</h2>
+          <p>Run your first audit to unlock trendlines, run-over-run comparisons, and evidence-backed progress reporting. The offline demo creates a complete sample workspace in under a minute.</p>
+          <div class="empty-actions">
+            <form method="post" action="/demo-run"><button class="m3-btn" type="submit">Run offline demo</button></form>
+            <a class="m3-btn outlined" href="/demo">View sample report</a>
+            <a class="m3-btn outlined" href="/">Configure a real audit</a>
+          </div>
+          <div class="sample"><b>What appears here:</b> composite visibility score, invisibility risk, per-run verdicts, topic movement, and direct links to evidence reports.</div>
         </div>""", "history")
     blist = brands(runs)
     if not brand or brand not in blist:
@@ -758,7 +751,7 @@ def render_history_page(brand: str = None, old_id: str = None, new_id: str = Non
         f"<tr><td>{r.generated_at.strftime('%Y-%m-%d %H:%M')}</td><td>{r.doc_count}</td>"
         f"<td class='num'>{r.composite_sov}%</td><td class='num'>{r.rag_invisibility_index}%</td>"
         f"<td>{spark if r is br[-1] else ''}</td>"
-        f"<td><a href='/jobs/{r.job_id}'>open report</a> · "
+        f"<td><a href='/jobs/{r.job_id}'>open report</a> | "
         f"<a href='/files/{r.job_id}/dashboard.html' target='_blank'>dashboard</a></td></tr>"
         for r in br
     )
@@ -774,16 +767,16 @@ def render_history_page(brand: str = None, old_id: str = None, new_id: str = Non
                 cls = "status-improved" if d["improved"] else ("status-worsened" if d["worsened"] else "")
                 drows += (
                     f"<tr><td>{d['topic']}</td>"
-                    f"<td class='num'>{d['inv_old']}→{d['inv_new']} ({d['inv_delta']:+})</td>"
-                    f"<td class='num'>{d['sov_old']}→{d['sov_new']} ({d['sov_delta']:+})</td>"
+                    f"<td class='num'>{d['inv_old']}->{d['inv_new']} ({d['inv_delta']:+})</td>"
+                    f"<td class='num'>{d['sov_old']}->{d['sov_new']} ({d['sov_delta']:+})</td>"
                     f"<td class='num'>{d['relevant_new']}</td>"
                     f"<td><span class='status-tag {cls}'>{label}</span></td></tr>"
                 )
             diff_html = (
-                f"<h2>Diff: {old.label} → {new.label}</h2>"
+                f"<h2>Diff: {old.label} -> {new.label}</h2>"
                 "<div class='m3-table-wrap'><table class='m3-table'><thead><tr><th scope='col'>Topic</th>"
-                "<th scope='col'>Invisibility % (old→new)</th>"
-                "<th scope='col'>Share of Voice % (old→new)</th><th scope='col'>Relevant docs (new)</th>"
+                "<th scope='col'>Invisibility % (old->new)</th>"
+                "<th scope='col'>Share of Voice % (old->new)</th><th scope='col'>Relevant docs (new)</th>"
                 "<th scope='col'>Status</th></tr></thead>"
                 f"<tbody>{drows}</tbody></table></div>"
                 "<div class='footer'>Status is written in words as well as colour. "
@@ -807,11 +800,11 @@ def render_history_page(brand: str = None, old_id: str = None, new_id: str = Non
       <div class="kpi"><div class="v">{len(br)}</div><div class="l">Runs tracked</div></div>
       <div class="kpi"><div class="v">{latest.doc_count}</div><div class="l">Latest corpus docs</div></div>
     </div>
-    <section><h2>Trend over time — {brand}</h2>{chart}
+    <section><h2>Trend over time  -  {brand}</h2>{chart}
       <div class="footer">Each point is one real live audit. Re-run (or schedule) the
       same brand+topics to extend the timeline.</div></section>
     <section><h2>All runs for {brand}</h2>
-      <p class="gen-stamp">Latest audit generated <b>{latest.generated_at.strftime('%Y-%m-%d %H:%M UTC')}</b> · {len(br)} runs tracked.</p>
+      <p class="gen-stamp">Latest audit generated <b>{latest.generated_at.strftime('%Y-%m-%d %H:%M UTC')}</b> | {len(br)} runs tracked.</p>
       <div class="m3-table-wrap"><table class="m3-table"><thead><tr><th scope='col'>When</th><th scope='col'>Docs</th><th scope='col'>SoV %</th>
       <th scope='col'>Invisibility %</th><th scope='col'>Trend (SoV)</th><th scope='col'>Report</th></tr></thead><tbody>{rows}</tbody></table></div></section>
     <section><h2>Compare two runs (per-topic diff)</h2>
@@ -819,7 +812,7 @@ def render_history_page(brand: str = None, old_id: str = None, new_id: str = Non
         <input type="hidden" name="brand" value="{brand}">
         <label for="cmp-old">From:</label>
         <select id="cmp-old" name="old_id" aria-label="Baseline audit run">{run_opts}</select>
-        <span>→</span>
+        <span>-></span>
         <label for="cmp-new">To:</label>
         <select id="cmp-new" name="new_id" aria-label="Comparison audit run">{run_opts}</select>
         <button>Compare</button>
@@ -943,7 +936,7 @@ def create_app() -> Flask:
 
     @app.route("/health")
     def health():
-        """Lightweight liveness probe — 5 lines, zero model loads.
+        """Lightweight liveness probe  -  5 lines, zero model loads.
 
         Render / K8s hit this every 10s. Must never import torch,
         transformers, sentence-transformers, pandas or reportlab.
@@ -992,7 +985,7 @@ def create_app() -> Flask:
             data = _load_job_data(jid) or {}
             cfg = (data.get("meta") or {}).get("config") or {}
             status = j.get("status") or ("done" if data else "unknown")
-            duration = "—"
+            duration = " - "
             try:
                 t0 = datetime.strptime(jid[:15], "%Y%m%d-%H%M%S").replace(tzinfo=timezone.utc)
                 stamp = str((data.get("meta") or {}).get("generated_at") or "").replace("Z", "+00:00")
@@ -1032,13 +1025,13 @@ def create_app() -> Flask:
                 actions.append(f"<a href='/files/{r['job']}/dashboard.html' target='_blank'>dashboard</a>")
             trs += (
                 f"<tr><td><a href='/jobs/{r['job']}'>{r['job']}</a></td>"
-                f"<td>{_html_escape(str(r['brand'] or '—'))}</td>"
+                f"<td>{_html_escape(str(r['brand'] or ' - '))}</td>"
                 f"<td><span class='job-status {cls}'>{label}</span></td>"
                 f"<td><span class='mini-bar'><i style='width:{int(r['progress'] or 0)}%'></i></span> "
                 f"<span class='num'>{int(r['progress'] or 0)}%</span></td>"
-                f"<td>{_html_escape(str(r['stage'] or '—'))}</td>"
+                f"<td>{_html_escape(str(r['stage'] or ' - '))}</td>"
                 f"<td class='num'>{r['created']}</td>"
-                f"<td class='num'>{_html_escape(str(r.get('duration') or '—'))}</td>"
+                f"<td class='num'>{_html_escape(str(r.get('duration') or ' - '))}</td>"
                 f"<td><span class='log-tail'>{_html_escape(str(r['error'] or ''))}</span></td>"
                 f"<td><div class='job-actions'>{''.join(actions)}</div></td></tr>"
             )
@@ -1048,7 +1041,7 @@ def create_app() -> Flask:
                    "<form method='post' action='/demo-run' style='display:inline'>"
                    "<button type='submit' class='job-actions'>Run the offline demo</button></form>.</td></tr>")
         body = f"""
-        <h2>Jobs board</h2>
+        <div class="page-head"><div><p class="muted" style="margin:0 0 6px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;font-size:12px;">Operations</p><h2>Jobs</h2><p>Track audit execution, review outcomes, and reopen evidence reports. Every job is persistent and shareable.</p></div><div><a class="m3-btn" href="/">New audit</a></div></div>
         <p class="muted">Every queued, running, failed and completed audit in one place.
         Open a job to restore its working step; paste that URL into Slack to share a
         read-only view of a finished report.</p>
@@ -1157,8 +1150,8 @@ def create_app() -> Flask:
                     f'class="m3-input" autocomplete="off">'
                     + (f'<p class="hint">{hint}</p>' if hint else ""))
         body = f"""
-        <h2>Settings &amp; integrations</h2>
-        <p class="muted">Managed locally in <code>web_output/ui_settings.json</code> — no server-side YAML editing.
+        <div class="page-head"><div><p class="muted" style="margin:0 0 6px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;font-size:12px;">Workspace</p><h2>Settings &amp; integrations</h2><p>Manage connections, runtime defaults, and operational controls. Secrets are stored locally and masked in the UI.</p></div></div>
+        <p class="muted">Managed locally in <code>web_output/ui_settings.json</code>  -  no server-side YAML editing.
         Secrets stay on this machine; do not use a public deployment without an API key.</p>
         {'<p class="status-tag status-strength">Settings saved.</p>' if saved else ''}
         <form method="post" action="/settings" class="set-grid">
@@ -1174,7 +1167,7 @@ def create_app() -> Flask:
           </div>
           <div class="set-card"><h3>Workspace &amp; delivery</h3>
             <p class="hint">Slack is live: a notification is posted when each job finishes.</p>
-            {field('slack_webhook','Slack webhook URL',kind='url',hint='https://hooks.slack.com/… — notifications on completion.')}
+            {field('slack_webhook','Slack webhook URL',kind='url',hint='https://hooks.slack.com/...  -  notifications on completion.')}
             {field('tenant','Tenant / workspace label',hint='Shown on shared report links.')}
             {field('rate_limit_per_min','Rate limit (requests / minute)',kind='number',hint='Per-IP limit for /run.')}
           </div>
@@ -1414,7 +1407,7 @@ def create_app() -> Flask:
                 "Content-Disposition": f'attachment; filename="sovra-{job}-bundle.zip"'})
         # Lazily build the enterprise PDF on first request, then serve it.
         # A cached PDF older than the generator module itself is stale by
-        # definition, so it is rebuilt automatically — code updates can never
+        # definition, so it is rebuilt automatically  -  code updates can never
         # leave users downloading yesterday's layout.
         if filename == "report.pdf":
             pdf_path = os.path.join(job_dir, "report.pdf")
@@ -1469,9 +1462,9 @@ def create_app() -> Flask:
         if data is None:
             return Response("<p class='muted'>Job not found.</p>", mimetype="text/html")
         body = _lazy_deep().render_deep(job, feature, data)
-        return Response(_page("Deep Analysis · " + feature.replace("_", " "),
+        return Response(_page("Deep Analysis | " + feature.replace("_", " "),
             body + "<div style='margin-top:24px;text-align:center'>"
-            f"<a href='/page/features/{job}' style='color:var(--m3-primary);font-weight:700'>← Back to Features Summary</a>"
+            f"<a href='/page/features/{job}' style='color:var(--m3-primary);font-weight:700'><- Back to Features Summary</a>"
             "</div>", "audit"), mimetype="text/html")
 
     @app.route("/page/outputs/<job>")

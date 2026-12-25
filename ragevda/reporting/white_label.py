@@ -5,7 +5,7 @@
 * REST: FastAPI GET /jobs/{id}/report already exists; this module adds the
   agency payload envelope (brand, visibility, sov, gaps, outreach).
 * MCP: real get_pricing/check_stock tools backed by the site's own pages when
-  mcp_tools configured — never demo placeholders in enterprise runs.
+  mcp_tools configured  -  never demo placeholders in enterprise runs.
 """
 from __future__ import annotations
 
@@ -49,11 +49,11 @@ def mcp_tools_status(config, docs) -> Dict:
         if t == "get_pricing":
             out[t] = {"real": ("pricing" in texts or "price" in texts),
                       "note": "backed by harvested pricing pages" if ("pricing" in texts or "price" in texts)
-                      else "no pricing page harvested — expose /pricing first"}
+                      else "no pricing page harvested  -  expose /pricing first"}
         elif t == "check_stock":
             out[t] = {"real": ("stock" in texts or "availability" in texts),
                       "note": "backed by harvested availability signals" if ("stock" in texts or "availability" in texts)
-                      else "no stock signals harvested — expose availability data first"}
+                      else "no stock signals harvested  -  expose availability data first"}
         else:
             out[t] = {"real": False, "note": "custom tool: implement backing query"}
     return {"tools": out, "method": "corpus-evidence check, never demo placeholders"}

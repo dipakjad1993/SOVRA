@@ -251,7 +251,7 @@ def prompt_volume_weights(prompts: List[Dict], default: int = 5) -> Dict[str, fl
     """Weight each prompt by traffic volume (prompt_volume field or default).
 
     Returns {prompt_text: normalized_weight}. Weights sum to 1. Pure math on
-    the REAL prompt library — never invented demand.
+    the REAL prompt library  -  never invented demand.
     """
     ws = []
     for p in (prompts or []):

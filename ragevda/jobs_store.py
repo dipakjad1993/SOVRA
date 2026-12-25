@@ -1,4 +1,4 @@
-"""Persistent job queue (SQLite) — replaces in-memory JOBS + single-flight.
+"""Persistent job queue (SQLite)  -  replaces in-memory JOBS + single-flight.
 
 Scales to N users: jobs are rows (queued/running/done/error) with progress,
 stage, logs (capped), dir, error, created_at. Worker pool pulls queued jobs.

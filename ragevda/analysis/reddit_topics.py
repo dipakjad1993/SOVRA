@@ -3,7 +3,7 @@
 Per subreddit: keyword extraction (frequency, no fake BERT), sentiment lean
 from the real sentiment engine when available, citation-rate proxy (how often
 the subreddit's domains appear cited in harvested answers). Recommends which
-thread to join + what to post with disclosure. Bing powers ChatGPT RAG — if
+thread to join + what to post with disclosure. Bing powers ChatGPT RAG  -  if
 Bing de-ranks Reddit, ChatGPT drops it, so track per-subreddit Bing presence.
 """
 from __future__ import annotations

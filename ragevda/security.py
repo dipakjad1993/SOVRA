@@ -2,7 +2,7 @@
 
 * API keys: ``RAGEVDA_API_KEY`` env or ``config.api_key``; constant-time compare.
 * Rate limit: in-memory token bucket per IP (60 req/min default).
-* CSRF: double-submit cookie — POST /run requires X-CSRF-Token == csrf cookie.
+* CSRF: double-submit cookie  -  POST /run requires X-CSRF-Token == csrf cookie.
 Fail-open ONLY when no API key is configured (local single-user mode); when a
 key IS configured, missing/wrong keys get 401 (no breach-by-default).
 """

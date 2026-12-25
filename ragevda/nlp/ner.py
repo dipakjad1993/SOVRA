@@ -38,7 +38,7 @@ class NER:
         "xx_ent_wiki_sm",
         "en_core_web_sm",
     ]
-    # Optional zero-shot product/sub-brand ontology extractor (GLiNER) — used
+    # Optional zero-shot product/sub-brand ontology extractor (GLiNER)  -  used
     # only when installed; spaCy remains the primary path. Keeps the existing
     # entity_aliases/ontology_aliases logic, just upgrades the model surface.
     GLINER_MODEL = "urchade/gliner_multi-v2.1"

@@ -2,7 +2,7 @@
 
 Checks per doc: author byline, publish date, outbound citations to
 authoritative sources, about-page linkage signals, review/rating signals.
-Each signal is regex/DOM evidence from the REAL fetched HTML/text — never
+Each signal is regex/DOM evidence from the REAL fetched HTML/text  -  never
 invented. Score 0-100; <50 = CRITICAL block on citation no matter proximity.
 """
 from __future__ import annotations

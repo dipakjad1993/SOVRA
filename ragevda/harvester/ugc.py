@@ -3,7 +3,7 @@
 46.7% of Perplexity top sources = Reddit; 80-90% of AI answers cite earned
 media (2.5x vs owned). Reddit + YouTube are core (stable JSON/transcripts).
 TikTok SERP scraping is fragile/auth-walled/TOS-risk: kept as an OPT-IN
-plugin (ugc_tiktok=False default; use a paid SERP API) — never a core promise.
+plugin (ugc_tiktok=False default; use a paid SERP API)  -  never a core promise.
 Each harvester returns :class:`Document` lists (fail-open) with robots+SSRF guards.
 """
 from __future__ import annotations
@@ -79,7 +79,7 @@ def harvest_youtube(queries: List[str], config, per_query: int = 3) -> List[Docu
             try:
                 # YouTube search via public RSS-less oembed is limited; use the
                 # invidious-free approach: fetch search page titles is fragile,
-                # so use the public feed for known channels is skipped — instead
+                # so use the public feed for known channels is skipped  -  instead
                 # record the SERP entry via thumbnail API (fail-open).
                 rss = ("https://www.youtube.com/results?search_query=" +
                        _up.quote_plus(q))

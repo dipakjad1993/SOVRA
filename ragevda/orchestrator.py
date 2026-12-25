@@ -346,7 +346,7 @@ def run(config: RunConfig, docs: Optional[List] = None) -> Dict:
         )
         # Backup path: if the live search yielded nothing (common with
         # aggressive rate-limiting or an offline box), retry once with
-        # relaxed settings before giving up — the tool must never silently
+        # relaxed settings before giving up  -  the tool must never silently
         # emit an all-zero report.
         if not docs:
             logger.warning(
@@ -382,7 +382,7 @@ def run(config: RunConfig, docs: Optional[List] = None) -> Dict:
             extra = augmenter.harvest(config.search_queries(), config.crawl_depth)
         finally:
             augmenter.close()
-        # P0: first-class UGC (Reddit / YouTube / TikTok) — earned media is
+        # P0: first-class UGC (Reddit / YouTube / TikTok)  -  earned media is
         # 80-90% of AI answers; skipping it makes invisibility lie.
         # Time-boxed: UGC hits slow third parties (reddit/youtube/tiktok) that
         # can each stall for a full HTTP timeout. The whole UGC block gets a
@@ -449,7 +449,7 @@ def run(config: RunConfig, docs: Optional[List] = None) -> Dict:
     if not docs:
         harvest_warning = (
             "No documents could be harvested from live search. The analysis "
-            "below reflects an EMPTY corpus — verify your internet connection "
+            "below reflects an EMPTY corpus  -  verify your internet connection "
             "and that DuckDuckGo is reachable, or supply a local corpus folder."
         )
         logger.warning("no documents harvested; producing empty report")
@@ -552,7 +552,7 @@ def run(config: RunConfig, docs: Optional[List] = None) -> Dict:
         for d in docs
     ) if docs else False
     # File-corpus runs are provenance-complete via hash+mtime, but must not
-    # inflate the HTTP-live score — live_frac comes from freshness (file docs
+    # inflate the HTTP-live score  -  live_frac comes from freshness (file docs
     # are live=False there).
     # Freshness: share of sources that are LIVE (HTTP 2xx here and now).
     live_frac = (freshness.get("summary", {}).get("live_pct", 0.0) / 100.0) if docs else 0.0
@@ -671,7 +671,7 @@ def run(config: RunConfig, docs: Optional[List] = None) -> Dict:
         write_action_plan(out_dir, report, config)
     except Exception as exc:  # noqa: BLE001
         logger.warning("action_plan outputs skipped: %s", exc)
-    # Looker Studio connector bundle (stdlib csv only — LITE-safe).
+    # Looker Studio connector bundle (stdlib csv only  -  LITE-safe).
     try:
         from .reporting.looker import write_looker_bundle
         # visibility/funnel live under advanced only after run_advanced;

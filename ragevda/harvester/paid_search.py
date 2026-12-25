@@ -1,11 +1,11 @@
 """Paid search APIs: Brave / Tavily / Exa (primary live sources).
 
-DDG HTML scraping is legally grey + breaks weekly — it is FALLBACK ONLY now.
+DDG HTML scraping is legally grey + breaks weekly  -  it is FALLBACK ONLY now.
 Primary live order: SearXNG (self-hosted) -> Brave/Tavily/Exa (keyed APIs) ->
 Reddit/YouTube/TikTok UGC -> DDG fallback. Each client returns normalized
 ``(url, title, snippet)`` lists; the orchestrator fetches + cleans pages.
 Keys from config or env (BRAVE_API_KEY / TAVILY_API_KEY / EXA_API_KEY).
-All fail-open (empty list on missing key / network error) — never abort audit.
+All fail-open (empty list on missing key / network error)  -  never abort audit.
 """
 from __future__ import annotations
 
@@ -107,7 +107,7 @@ def _rrf_merge(rank_lists: List[List[Tuple[str, str, str]]], k: int = 60) -> Lis
     seen at rank r in any list scores 1/(k+r). Scores sum across lists so
     URLs corroborated by several fan-out queries surface first. Metadata
     (title/snippet) is kept from the highest-scoring occurrence. Pure,
-    auditable math — no black-box score.
+    auditable math  -  no black-box score.
     """
     scores: Dict[str, float] = {}
     meta: Dict[str, Tuple[str, str, str]] = {}

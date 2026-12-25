@@ -7,13 +7,13 @@ HTML report, the narrative pages and the Flask web app:
   Pixel phones and Android devices render the genuine Pixel typeface; everywhere
   else it falls back to locally-bundled **Roboto Flex** (Material 3's official
   Pixel-fallback typeface), base64-embedded as a ``data:`` URI so every surface
-  is *fully offline and self-contained* — no CDN ``@import`` calls, no external
+  is *fully offline and self-contained*  -  no CDN ``@import`` calls, no external
   font files (a dashboard can even be emailed and opened standalone).
 * Authentic **Material 3 / M3 Expressive color tokens** (primary / secondary /
   tertiary / surfaces / outline) with dark & light tonal palettes, expressive
-  shapes (20–28px cards, pill buttons), spring easing, and a working runtime
+  shapes (20-28px cards, pill buttons), spring easing, and a working runtime
   light/dark toggle (`body.light` scope + `color-scheme`). Component styles
-  reference token *variables* only — no mood is ever baked in, so toggling the
+  reference token *variables* only  -  no mood is ever baked in, so toggling the
   theme re-renders every color correctly.
 * M3 elevation, shape (roundness) and type-scale tokens, plus shared
   component styles (top app bar, navigation, cards, chips, tables, buttons,
@@ -21,7 +21,7 @@ HTML report, the narrative pages and the Flask web app:
 
 The font file lives at project-root ``assets/fonts/RobotoFlex-Variable.woff2``.
 If it is missing, the design system degrades gracefully to a system font stack
-rather than erroring — the tool must never hard-fail on a cosmetic asset.
+rather than erroring  -  the tool must never hard-fail on a cosmetic asset.
 """
 
 from __future__ import annotations
@@ -38,7 +38,7 @@ FONT_FAMILY = "Roboto Flex"
 # Pixel-first stack: Google Sans / Product Sans ship on Pixel phones and many
 # Android devices, so the UI renders the genuine Pixel typeface there; every-
 # where else it falls back to the locally-bundled Roboto Flex (Material 3's
-# official Pixel-fallback typeface, embedded as a data URI — fully offline).
+# official Pixel-fallback typeface, embedded as a data URI  -  fully offline).
 # Google Sans itself is proprietary and cannot be redistributed, hence the
 # prefer-but-fallback stack rather than a download.
 _FONT_FALLBACK = (
@@ -46,7 +46,7 @@ _FONT_FALLBACK = (
     "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
 )
 
-# 2026 Enterprise "Midnight Aurora" — vivid indigo + cyan + emerald on deep navy.
+# 2026 Enterprise "Midnight Aurora"  -  vivid indigo + cyan + emerald on deep navy.
 # Replaces the flat grey-purple M3 baseline that looked dated. Dark surfaces
 # carry a blue tint, primary is electric indigo, secondary is cyan,
 # tertiary is emerald. Light mode is an icy indigo-tinted paper, not beige-grey.
@@ -141,7 +141,7 @@ def material_css(mood: str, selector: str = ":root") -> str:
     def v(name: str) -> str:
         return str(p.get(name, ""))
 
-    # Type scale — 2026 Pixel stack: Google Sans / Product Sans on Pixel phones,
+    # Type scale  -  2026 Pixel stack: Google Sans / Product Sans on Pixel phones,
     # Roboto Flex fallback everywhere else (embedded offline as data URI).
     type_scale = f"""
   --type-display:400 57px/normal '{FONT_FAMILY}',{_FONT_FALLBACK};
@@ -230,7 +230,7 @@ def components_css(mood: str) -> str:
 def _COMPONENTS(mood: str, v) -> str:
     """Shared component styles built on the M3 tokens above.
 
-    All rules reference token *variables* only — never a hard-coded mood — so
+    All rules reference token *variables* only  -  never a hard-coded mood  -  so
     runtime dark<->light switching re-renders every color. The 2026 Pixel
     typeface (Google Sans / Product Sans with Roboto Flex fallback) is applied
     to every textual element via ``--m3-font``.

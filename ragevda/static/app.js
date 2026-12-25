@@ -91,7 +91,7 @@ function enhanceTables(root){
     let saved={}; try{ saved=JSON.parse(read(key)||'{}')||{}; }catch(e){ saved={}; }
     const csv=document.createElement('button'); csv.type='button'; csv.textContent='Download this table (CSV)';
     const filter=document.createElement('input'); filter.type='search'; filter.className='tbl-filter';
-    filter.placeholder='Filter rows…'; filter.setAttribute('aria-label','Filter rows in this table');
+    filter.placeholder='Filter rows...'; filter.setAttribute('aria-label','Filter rows in this table');
     const cols=document.createElement('button'); cols.type='button'; cols.textContent='Columns';
     const colBox=document.createElement('div'); colBox.className='col-pop'; colBox.hidden=true;
     const count=document.createElement('span'); count.className='tbl-count';
@@ -118,7 +118,7 @@ function enhanceTables(root){
     const applySort=(idx, dir)=>{
       const ths=tbl.querySelectorAll('thead th');
       ths.forEach((x,i)=>{ x.setAttribute('aria-sort', i===idx?dir:'none');
-        const s=x.querySelector('.sort-ind'); if(s) s.textContent=i===idx?(dir==='ascending'?' ↑':' ↓'):' ↕'; });
+        const s=x.querySelector('.sort-ind'); if(s) s.textContent=i===idx?(dir==='ascending'?' ^':' v'):' ^v'; });
       rows.sort((a,b)=>{
         const av=a.cells[idx]?a.cells[idx].textContent.trim():'';
         const bv=b.cells[idx]?b.cells[idx].textContent.trim():'';
@@ -132,12 +132,12 @@ function enhanceTables(root){
     tbl.querySelectorAll('thead th').forEach((th,idx)=>{
       th.setAttribute('aria-sort','none');
       const ind=document.createElement('span'); ind.className='sort-ind';
-      ind.setAttribute('aria-hidden','true'); ind.textContent=' ↕'; th.appendChild(ind);
+      ind.setAttribute('aria-hidden','true'); ind.textContent=' ^v'; th.appendChild(ind);
       th.onclick=()=>applySort(idx, th.getAttribute('aria-sort')==='ascending'?'descending':'ascending');
     });
     if(saved.sort && typeof saved.sort.idx==='number' && tbl.tHead && tbl.tHead.rows[0].cells[saved.sort.idx])
       applySort(saved.sort.idx, saved.sort.dir||'ascending');
-    // column visibility — saved per table/view
+    // column visibility  -  saved per table/view
     const ths=tbl.tHead?Array.from(tbl.tHead.rows[0].cells):[];
     const hidden=new Set(saved.hidden||[]);
     const applyCols=()=>{
@@ -226,10 +226,10 @@ function goStep(which, push=true){
   setStep('step1',''); setStep('step2',''); setStep('step3','');
   if(which==='inputs'){ inputs.classList.add('active'); setStep('step1','active'); }
   else if(which==='features'){
-    if(!lastJob){ toast('Run an audit first — analysis appears here.'); inputs.classList.add('active'); setStep('step1','active'); return; }
+    if(!lastJob){ toast('Run an audit first  -  analysis appears here.'); inputs.classList.add('active'); setStep('step1','active'); return; }
     feats.classList.add('active'); setStep('step1','done'); setStep('step2','active'); loadFeatures(lastJob, true);
   } else {
-    if(!lastJob){ toast('Run an audit first — outputs appear here.'); inputs.classList.add('active'); setStep('step1','active'); return; }
+    if(!lastJob){ toast('Run an audit first  -  outputs appear here.'); inputs.classList.add('active'); setStep('step1','active'); return; }
     outs.classList.add('active'); setStep('step1','done'); setStep('step2','done'); setStep('step3','active'); loadOutputs(lastJob, true);
   }
   if(push) pushStep(lastJob, which);
@@ -303,19 +303,19 @@ function renderProvenance(fields, meta){
   shown.forEach(f=>{
     const li=document.createElement('li');
     const b=document.createElement('b'); b.textContent=f.replace(/_/g,' ');
-    const s=document.createElement('span'); s.className='prov-src'; s.textContent='· from '+(src[f]||'live reconnaissance');
+    const s=document.createElement('span'); s.className='prov-src'; s.textContent='| from '+(src[f]||'live reconnaissance');
     const t=document.createElement('time'); t.textContent=now;
     li.append(b,s,t); ul.appendChild(li);
   });
-  if(fields.length>shown.length){ const li=document.createElement('li'); li.textContent='+'+(fields.length-shown.length)+' more fields — full detail in report.json'; ul.appendChild(li); }
+  if(fields.length>shown.length){ const li=document.createElement('li'); li.textContent='+'+(fields.length-shown.length)+' more fields  -  full detail in report.json'; ul.appendChild(li); }
   ul.hidden=false;
 }
 async function runProbe(){
   const input=document.querySelector('[name="target_brand"]');
   const value=input?input.value.trim():'';
   if(!value){ setProbeStatus('Enter a brand or URL first.', false); if(input) input.focus(); return; }
-  if(probeBtn){ probeBtn.disabled=true; probeBtn.textContent='Deep-researching…'; }
-  setProbeStatus('<b>Stage 1/4</b> fetching live homepage + robots / sitemap / about / products…', true);
+  if(probeBtn){ probeBtn.disabled=true; probeBtn.textContent='Deep-researching...'; }
+  setProbeStatus('<b>Stage 1/4</b> fetching live homepage + robots / sitemap / about / products...', true);
   const stages=document.getElementById('probeStages');
   if(stages){ stages.style.display='block'; stages.innerHTML='<div class="skel" style="height:14px; margin:4px 0"></div><div class="skel" style="height:14px; margin:4px 0"></div>'; }
   try{
@@ -336,10 +336,10 @@ async function runProbe(){
     const meta=d._meta||{};
     const topics=splitList(d.industry_topics).length, comps=splitList(d.competitor_entities).length;
     [['hsTopics',topics],['hsComps',comps],['hsDepth',d.crawl_depth],['hsLocality',d.locality||'auto']].forEach(([id,v])=>{
-      const el=document.getElementById(id); if(el) el.textContent=v||'—';
+      const el=document.getElementById(id); if(el) el.textContent=v||' - ';
     });
     const badge=document.getElementById('fb-brand'); if(badge) badge.classList.add('show');
-    let msg='<b>Deep research complete.</b> Brand "'+esc(d.target_brand||value)+'" · '+topics+' live topics · '+comps+
+    let msg='<b>Deep research complete.</b> Brand "'+esc(d.target_brand||value)+'" | '+topics+' live topics | '+comps+
       ' verified competitors (locality '+esc(d.locality||'auto')+'). '+filled.length+' enterprise fields filled from live evidence.';
     if(meta.source_url) msg+=' Source: <a href="'+esc(meta.final_url||meta.source_url)+'" target="_blank" rel="noopener">'+esc(meta.domain||meta.source_url)+'</a>.';
     setProbeStatus(msg,true);
@@ -369,8 +369,8 @@ function validate(form){
   const fd=new FormData(form);
   const checks=[
     ['target_brand', !String(fd.get('target_brand')||'').trim(), 'Enter a brand name or website URL.'],
-    ['industry_topics', splitList(fd.get('industry_topics')).length===0, 'Add at least one topic — or use Auto-Detect.'],
-    ['competitor_entities', splitList(fd.get('competitor_entities')).length===0, 'Add at least one competitor — or use Auto-Detect.'],
+    ['industry_topics', splitList(fd.get('industry_topics')).length===0, 'Add at least one topic  -  or use Auto-Detect.'],
+    ['competitor_entities', splitList(fd.get('competitor_entities')).length===0, 'Add at least one competitor  -  or use Auto-Detect.'],
   ];
   const bad=checks.find(c=>c[1]);
   if(bad){ showFieldError(bad[0], bad[2], true); announce('Validation failed: '+bad[2]); return false; }
@@ -421,7 +421,7 @@ function applyStatus(d, jobId){
     const btn=document.getElementById('runBtn'); if(btn) btn.disabled=false;
     return;
   }
-  if(status) status.textContent='Running 10-engine audit… ('+(d.progress||0)+'%) · '+esc(d.stage||'working');
+  if(status) status.textContent='Running 10-engine audit... ('+(d.progress||0)+'%) | '+esc(d.stage||'working');
 }
 function stopUpdates(){ if(pollTimer) clearTimeout(pollTimer); if(es){ es.close(); es=null; } if(tickTimer){ clearInterval(tickTimer); tickTimer=null; } }
 function pollSince(jobId){
@@ -453,8 +453,8 @@ if(form) form.addEventListener('submit', async e=>{
   const consoleEl=document.getElementById('console'), statusEl=document.getElementById('status'), barwrap=document.getElementById('barwrap');
   consoleEl.style.display='block'; consoleEl.innerHTML=''; barwrap.style.display='block';
   logCursor=0;
-  setProgress(0,'Submitted — waiting for a free worker…');
-  if(statusEl) statusEl.textContent='Submitted — waiting for a free worker…';
+  setProgress(0,'Submitted  -  waiting for a free worker...');
+  if(statusEl) statusEl.textContent='Submitted  -  waiting for a free worker...';
   announce('Audit submitted. Waiting for a worker.');
   startTs=Date.now();
   tickTimer=setInterval(()=>{ const t=document.getElementById('timer'); if(t) t.textContent=fmt(Math.floor((Date.now()-startTs)/1000)); },1000);
@@ -477,12 +477,12 @@ if(form) form.addEventListener('submit', async e=>{
 
 function finish(jobId){
   lastJob=jobId; stopUpdates();
-  setProgress(100,'Complete — 10/10 engines');
-  const status=document.getElementById('status'); if(status) status.textContent='Audit complete — deep analysis ready.';
+  setProgress(100,'Complete  -  10/10 engines');
+  const status=document.getElementById('status'); if(status) status.textContent='Audit complete  -  deep analysis ready.';
   const btn=document.getElementById('runBtn'); if(btn) btn.disabled=false;
   const outBtn=document.getElementById('outputsBtn');
   if(outBtn){ outBtn.style.display=''; outBtn.onclick=()=>goStep('outputs'); }
-  toast('Audit complete — opening 10-engine analysis.','ok');
+  toast('Audit complete  -  opening 10-engine analysis.','ok');
   announce('Audit complete.');
   const inputs=document.getElementById('page-inputs'); if(inputs) inputs.classList.remove('active');
   goStep('features', true);
@@ -505,10 +505,10 @@ async function fetchFragment(url, attempts){
 function failureCard(el, jobId, where, err){
   const id=corr();
   const offline=!navigator.onLine;
-  el.innerHTML='<div class="err-state"><h3>'+(offline?'You appear to be offline':'Waking the service…')+'</h3>'+
-    '<p>'+(offline?'Reconnect and retry — your audit data is still on the server.':
+  el.innerHTML='<div class="err-state"><h3>'+(offline?'You appear to be offline':'Waking the service...')+'</h3>'+
+    '<p>'+(offline?'Reconnect and retry  -  your audit data is still on the server.':
       'The service may be restarting (free-tier hosts sleep for ~60s). Retry in a moment.')+'</p>'+
-    '<p>Correlation ID: <span class="corr">'+esc(id)+'</span> · '+esc(String(err||''))+'</p>'+
+    '<p>Correlation ID: <span class="corr">'+esc(id)+'</span> | '+esc(String(err||''))+'</p>'+
     '<div class="nav-btns"><button class="m3-btn" type="button" data-retry="1">Retry</button>'+
     '<button class="m3-btn outlined" type="button" data-jobs="1">Open Jobs</button></div></div>';
   el.querySelector('[data-retry]').onclick=()=>where(jobId,true);
@@ -517,28 +517,28 @@ function failureCard(el, jobId, where, err){
 function loadFeatures(jobId, fromTab){
   lastJob=jobId;
   const el=document.getElementById('page-features'); if(!el) return;
-  el.innerHTML='<div class="card"><div class="skel" style="height:22px"></div><div class="skel" style="height:14px;margin-top:10px"></div><div class="skel" style="height:14px;margin-top:10px"></div><p class="hint">Synthesizing 10-engine deep analysis — methodology, per-engine evidence, verification…</p></div>';
+  el.innerHTML='<div class="card"><div class="skel" style="height:22px"></div><div class="skel" style="height:14px;margin-top:10px"></div><div class="skel" style="height:14px;margin-top:10px"></div><p class="hint">Synthesizing 10-engine deep analysis  -  methodology, per-engine evidence, verification...</p></div>';
   setStep('step1','done'); setStep('step2','active'); setStep('step3','');
   if(!fromTab){ const i=document.getElementById('page-inputs'), o=document.getElementById('page-outputs'); if(i) i.classList.remove('active'); if(o) o.classList.remove('active'); }
   el.classList.add('active');
   fetchFragment('/page/analysis/'+encodeURIComponent(jobId),3).then(h=>{
     if(/Job not found/i.test(h)){ failureCard(el,jobId,loadFeatures,'Job not found'); return; }
-    el.innerHTML=h+'<div class="nav-btns"><button class="m3-btn" type="button" onclick="goStep(\'outputs\')">Show Outputs — verified report →</button><button class="m3-btn outlined" type="button" onclick="goStep(\'inputs\')">← Back to Inputs</button></div>';
+    el.innerHTML=h+'<div class="nav-btns"><button class="m3-btn" type="button" onclick="goStep(\'outputs\')">Show Outputs  -  verified report -></button><button class="m3-btn outlined" type="button" onclick="goStep(\'inputs\')"><- Back to Inputs</button></div>';
     enhance(el); window.scrollTo({top:0,behavior:'smooth'});
   }).catch(err=>failureCard(el,jobId,loadFeatures,err));
 }
 function loadOutputs(jobId, fromTab){
   lastJob=jobId;
   const el=document.getElementById('page-outputs'); if(!el) return;
-  el.innerHTML='<div class="card"><div class="skel" style="height:22px"></div><div class="skel" style="height:14px;margin-top:10px"></div><p class="hint">Compiling verified outputs — KPIs, proximity, citation gaps, off-page targets, downloads…</p></div>';
+  el.innerHTML='<div class="card"><div class="skel" style="height:22px"></div><div class="skel" style="height:14px;margin-top:10px"></div><p class="hint">Compiling verified outputs  -  KPIs, proximity, citation gaps, off-page targets, downloads...</p></div>';
   setStep('step1','done'); setStep('step2','done'); setStep('step3','active');
   if(!fromTab){ const f=document.getElementById('page-features'); if(f) f.classList.remove('active'); }
   el.classList.add('active');
   fetchFragment('/page/outputs/'+encodeURIComponent(jobId),3).then(h=>{
     if(/Job not found/i.test(h)){ failureCard(el,jobId,loadOutputs,'Job not found'); return; }
-    el.innerHTML=h+'<div class="nav-btns"><button class="m3-btn outlined" type="button" onclick="backToFeatures()">← Back to Analysis</button><button class="m3-btn tonal" type="button" onclick="goStep(\'inputs\')">＋ New Audit</button></div>';
+    el.innerHTML=h+'<div class="nav-btns"><button class="m3-btn outlined" type="button" onclick="backToFeatures()"><- Back to Analysis</button><button class="m3-btn tonal" type="button" onclick="goStep(\'inputs\')">＋ New Audit</button></div>';
     enhance(el); window.scrollTo({top:0,behavior:'smooth'});
-    toast('Outputs ready — verified competitive report below.','ok');
+    toast('Outputs ready  -  verified competitive report below.','ok');
   }).catch(err=>failureCard(el,jobId,loadOutputs,err));
 }
 function backToFeatures(){
@@ -591,7 +591,7 @@ document.addEventListener('click', async e=>{
     e.preventDefault();
     const url=location.origin+'/jobs/'+encodeURIComponent(lastJob||'');
     try{ await navigator.clipboard.writeText(url); toast('Read-only report link copied: '+url,'ok'); }
-    catch(err){ toast('Copy failed — link: '+url,'bad'); }
+    catch(err){ toast('Copy failed  -  link: '+url,'bad'); }
     return;
   }
   const del=e.target.closest('[data-delete-id]');
@@ -630,7 +630,7 @@ document.addEventListener('click', async e=>{
   }
 });
 
-// ---- command palette (⌘K / Ctrl+K) ----
+// ---- command palette (CmdK / Ctrl+K) ----
 const palette=document.getElementById('palette');
 const paletteInput=document.getElementById('paletteInput');
 const paletteList=document.getElementById('paletteList');
@@ -654,7 +654,7 @@ function renderPalette(){
   const items=COMMANDS.filter(c=>c.label.toLowerCase().includes(q));
   (window.__PALETTE_JOBS__||[]).forEach(j=>{
     if((j.job+' '+j.brand+' '+j.status).toLowerCase().includes(q))
-      items.push({label:'Job '+j.job.slice(-8)+' · '+(j.brand||'audit')+' · '+j.status, hint:'Job',
+      items.push({label:'Job '+j.job.slice(-8)+' | '+(j.brand||'audit')+' | '+j.status, hint:'Job',
         run:()=>{ location.href='/jobs/'+j.job; }});
   });
   paletteItems=items; paletteIdx=0;

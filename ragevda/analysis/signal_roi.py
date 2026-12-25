@@ -1,14 +1,14 @@
-"""Signal ROI Ledger — evidence-graded levers joined to this run's metrics.
+"""Signal ROI Ledger  -  evidence-graded levers joined to this run's metrics.
 
 Why: operators are sold tactics with wildly different empirical support. The
 2026 correlation evidence (Ahrefs Brand Radar, 75,000 brands, published
-3 Sept 2026 — 308.3M monthly AIO prompts + Gemini/Perplexity/ChatGPT/Copilot/
+3 Sept 2026  -  308.3M monthly AIO prompts + Gemini/Perplexity/ChatGPT/Copilot/
 AI Mode panels) shows YouTube mentions at r=0.737 and raw backlinks at ~0.
 This module joins that static, sourced evidence table to the numbers THIS run
 actually measured, so the recommendation list can say which lever the data
 supports and which the agency pitch is selling.
 
-Correlation is NOT causation — every row carries the study source and an
+Correlation is NOT causation  -  every row carries the study source and an
 explicit caveat. Nothing here is synthesised: the "your value" column is read
 from real report evidence (citation ledger, harvested corpus, UGC presence).
 """
@@ -30,7 +30,7 @@ SIGNAL_EVIDENCE = [
         "correlation_range": "0.737 (strongest single predictor)",
         "source": "Ahrefs Brand Radar (75,000 brands), 3 Sep 2026",
         "lever_class": "earned_media",
-        "verdict_if_low": "PRIORITY — strongest measured predictor; publish video, earn mentions",
+        "verdict_if_low": "PRIORITY  -  strongest measured predictor; publish video, earn mentions",
     },
     {
         "signal": "youtube_view_counts",
@@ -39,7 +39,7 @@ SIGNAL_EVIDENCE = [
         "correlation_range": "0.717",
         "source": "Ahrefs Brand Radar, 3 Sep 2026",
         "lever_class": "earned_media",
-        "verdict_if_low": "PRIORITY — distribution matters more than publishing",
+        "verdict_if_low": "PRIORITY  -  distribution matters more than publishing",
     },
     {
         "signal": "web_brand_mentions",
@@ -48,7 +48,7 @@ SIGNAL_EVIDENCE = [
         "correlation_range": "0.656-0.709 across ChatGPT/AI Mode/AIO",
         "source": "Ahrefs Brand Radar, 3 Sep 2026",
         "lever_class": "digital_pr",
-        "verdict_if_low": "PRIORITY — unlinked coverage counts; pitch roundups, podcasts, newsletters",
+        "verdict_if_low": "PRIORITY  -  unlinked coverage counts; pitch roundups, podcasts, newsletters",
     },
     {
         "signal": "unlinked_mentions",
@@ -57,7 +57,7 @@ SIGNAL_EVIDENCE = [
         "correlation_range": "0.664 (AIO) vs 0.218 backlinks",
         "source": "Ahrefs AI Overview Brand Visibility Factors, Apr 2026",
         "lever_class": "digital_pr",
-        "verdict_if_low": "PRIORITY — the classic hierarchy inverts: mention > link",
+        "verdict_if_low": "PRIORITY  -  the classic hierarchy inverts: mention > link",
     },
     {
         "signal": "anchor_text_links",
@@ -66,7 +66,7 @@ SIGNAL_EVIDENCE = [
         "correlation_range": "0.511-0.628",
         "source": "Ahrefs Brand Radar, 3 Sep 2026",
         "lever_class": "link_building",
-        "verdict_if_low": "SECONDARY — still positive but weaker than unlinked mentions",
+        "verdict_if_low": "SECONDARY  -  still positive but weaker than unlinked mentions",
     },
     {
         "signal": "domain_rating",
@@ -75,7 +75,7 @@ SIGNAL_EVIDENCE = [
         "correlation_range": "0.266-0.326",
         "source": "Ahrefs Brand Radar, 3 Sep 2026",
         "lever_class": "link_building",
-        "verdict_if_low": "DEPRIORITISE as a GEO lever — sharp demotion from traditional SEO",
+        "verdict_if_low": "DEPRIORITISE as a GEO lever  -  sharp demotion from traditional SEO",
     },
     {
         "signal": "raw_backlinks",
@@ -84,7 +84,7 @@ SIGNAL_EVIDENCE = [
         "correlation_range": "~0 (no meaningful relationship)",
         "source": "Ahrefs Brand Radar, 3 Sep 2026",
         "lever_class": "link_building",
-        "verdict_if_low": "STOP — buying volume does not move AI visibility",
+        "verdict_if_low": "STOP  -  buying volume does not move AI visibility",
     },
     {
         "signal": "ad_spend",
@@ -93,7 +93,7 @@ SIGNAL_EVIDENCE = [
         "correlation_range": "0.215-0.286",
         "source": "Ahrefs Brand Radar, 3 Sep 2026",
         "lever_class": "paid",
-        "verdict_if_low": "CONTEXT ONLY — paid media does not buy AI recommendation",
+        "verdict_if_low": "CONTEXT ONLY  -  paid media does not buy AI recommendation",
     },
 ]
 
@@ -172,7 +172,7 @@ def signal_roi_report(report: Dict, config, docs=None) -> Dict:
         },
         "domain_rating": {
             "your_value": None,
-            "unit": "third-party metric (not fetched — no API keys)",
+            "unit": "third-party metric (not fetched  -  no API keys)",
             "measured": False,
         },
         "raw_backlinks": {
@@ -196,11 +196,11 @@ def signal_roi_report(report: Dict, config, docs=None) -> Dict:
         elif ev["signal"] in ("web_brand_mentions", "unlinked_mentions") and (value or 0) < max(3, total_docs // 20):
             verdict = ev["verdict_if_low"]
         elif ev["signal"] == "raw_backlinks":
-            verdict = "REFERENCE ONLY — correlation ~0; do not pitch volume"
+            verdict = "REFERENCE ONLY  -  correlation ~0; do not pitch volume"
         elif ev["signal"] == "ad_spend":
-            verdict = "REFERENCE ONLY — r<=0.29; paid does not buy recommendation"
+            verdict = "REFERENCE ONLY  -  r<=0.29; paid does not buy recommendation"
         else:
-            verdict = "SUSTAIN — evidence-supported, keep investing"
+            verdict = "SUSTAIN  -  evidence-supported, keep investing"
         rows.append({
             **ev,
             "your_value": value,

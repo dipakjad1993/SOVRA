@@ -4,21 +4,21 @@
 Overviews and Gemini citations runs 0.11-0.18 across 11,500 queries
 (Grossman et al. 2026, via the arXiv GEO critical survey), and 53% of
 AIO-cited domains do not appear in the organic top-10 (27% outside top-100).
-Visibility is therefore indexed BY ENGINE AND SURFACE — a site can rank #1
+Visibility is therefore indexed BY ENGINE AND SURFACE  -  a site can rank #1
 organically and be absent from AIO.
 
 This module computes the same style of overlap grid from THIS run's real
 harvest:
 
-* ``organic_domains`` — domains of the harvested organic corpus.
-* per-engine ``cited_domains`` — domains from ``metadata.cited_urls`` on
+* ``organic_domains``  -  domains of the harvested organic corpus.
+* per-engine ``cited_domains``  -  domains from ``metadata.cited_urls`` on
   answer-harvester documents (requires answer_harvester != off).
-* Jaccard(A, B) = |A∩B| / |A∪B| for organic×engine and engine×engine.
-* ``outside_corpus_pct`` — share of an engine's cited domains never seen in
+* Jaccard(A, B) = |A∩B| / |A∪B| for organicxengine and enginexengine.
+* ``outside_corpus_pct``  -  share of an engine's cited domains never seen in
   the harvested corpus (proxy for "outside the organic set we measured").
 
 Fail-open: with no answer samples the block reports ``configured: false``
-with the reason (triage, not tracking) — never a fabricated grid.
+with the reason (triage, not tracking)  -  never a fabricated grid.
 """
 from __future__ import annotations
 
@@ -76,7 +76,7 @@ def overlap_matrix(docs, engine_matrix: Optional[List[str]] = None,
     if not answers or not cited_by_engine:
         return {
             "configured": False,
-            "reason": ("no answer-harvester samples in this run — set "
+            "reason": ("no answer-harvester samples in this run  -  set "
                        "answer_harvester: multi with BRAVE/TAVILY/EXA keys to "
                        "measure live engine citations (triage only without them)"),
             "organic_domain_count": len(organic_domains),
@@ -131,7 +131,7 @@ def overlap_matrix(docs, engine_matrix: Optional[List[str]] = None,
             "external_aio_outside_top10_pct": 53.0,
             "external_aio_outside_top100_pct": 27.0,
             "caveat": "SOVRA's organic set is the harvested corpus (crawl_depth-capped), "
-                      "not Google's full organic top-100 — outside_corpus_pct is a "
+                      "not Google's full organic top-100  -  outside_corpus_pct is a "
                       "lower bound on 'outside the organic set'.",
         },
         "method": ("Jaccard on domain sets: organic harvest vs per-engine "

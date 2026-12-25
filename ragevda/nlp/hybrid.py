@@ -2,7 +2,7 @@
 
 Cosine-only retrieval is 2022. This module fuses:
 
-* **BM25** (pure-Python, no new deps) over chunk tokens — catches exact
+* **BM25** (pure-Python, no new deps) over chunk tokens  -  catches exact
   brand/product/patent strings dense models paraphrase away;
 * **dense cosine** from the real embedding model;
 * **cross-encoder rerank** via ``bge-reranker-v2-m3`` when locally cached

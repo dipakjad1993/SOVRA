@@ -7,7 +7,7 @@ find the exact phrase overlap that earned a citation.
 
 Rule (empirical 2026): passage cosine > 0.88 = cite-worthy, < 0.75 = ignore.
 Output is a verbatim action: "Add this definitional sentence under H2 X".
-No synthetic text — every recommendation quotes a real harvested passage.
+No synthetic text  -  every recommendation quotes a real harvested passage.
 """
 from __future__ import annotations
 

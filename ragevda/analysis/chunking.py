@@ -47,7 +47,7 @@ _TOKENIZER = None  # legacy single-slot alias (kept for backward compat)
 _TOKENIZER_FALLBACK_USED = False
 
 # Model-aware tokenizer resolution. The tokenizer MUST match the embedding
-# model family — a MiniLM tokenizer on BGE-M3/Qwen3 text silently miscounts
+# model family  -  a MiniLM tokenizer on BGE-M3/Qwen3 text silently miscounts
 # tokens and slices windows on wrong boundaries.
 MODEL_TOKENIZER_MAP = {
     "nomic": "nomic-ai/nomic-embed-text-v1.5",
@@ -187,7 +187,7 @@ def token_windows(text: str, tokens: int = 512, overlap_tokens: int = 64,
     SEMANTIC PACKING: sentences are packed greedily into each window so no
     window ever starts/ends mid-sentence (fixes the char-split sentence
     shredding). Overlap is applied in whole sentences. This is the SINGLE
-    canonical splitter — embeddings and density share these exact windows.
+    canonical splitter  -  embeddings and density share these exact windows.
     """
     text = text or ""
     if not text.strip():
@@ -195,7 +195,7 @@ def token_windows(text: str, tokens: int = 512, overlap_tokens: int = 64,
     tok = _get_tokenizer(model_name or "")
     sentences = split_sentences(text)
     if not tok:
-        # char/4 fallback path (deterministic, documented) — sentence-packed.
+        # char/4 fallback path (deterministic, documented)  -  sentence-packed.
         win_chars = max(1, int(tokens * 4.0))
         step_chars = max(1, int((tokens - overlap_tokens) * 4.0))
         out: List[str] = []

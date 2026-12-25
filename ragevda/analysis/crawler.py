@@ -2,7 +2,7 @@
 
 Parses Common/Combined Log Format lines for known AI crawler tokens and
 reports hits per bot, per path, per day. Fail-open: missing log path yields
-``{"configured": False}`` with setup instructions — never synthesised.
+``{"configured": False}`` with setup instructions  -  never synthesised.
 """
 from __future__ import annotations
 

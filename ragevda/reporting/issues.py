@@ -1,6 +1,6 @@
 """Shared issue-detection framework for analysis pages and the PDF.
 
-Every rule reads the real computed ``data`` dict — nothing is invented. Each
+Every rule reads the real computed ``data`` dict  -  nothing is invented. Each
 issue carries a severity (critical / high / medium / good), the engine key it
 belongs to (matching deep_analysis._DISPATCH, or None for run-global issues),
 a short bold title and a one-line evidence detail.
@@ -19,16 +19,16 @@ SEV_ORDER = {"critical": 0, "high": 1, "medium": 2, "good": 3}
 # Engine keys mirror deep_analysis._DISPATCH. Poisoning / engine-matrix have no
 # dedicated page, so they attach to the closest engine section.
 ENGINE_LABELS = {
-    "web_harvester": "Engine 1 · Harvester",
-    "vector_embedding": "Engine 2 · Embeddings",
-    "ner_graphs": "Engine 3 · NER Graphs",
-    "citation_gap": "Engine 4 · Citation Gaps",
-    "chunking": "Engine 5 · Chunking",
-    "drift_tracking": "Engine 6 · Drift",
-    "llm_analysis": "Engine 7 · LLM Briefs",
-    "sentiment": "Engine 8 · Sentiment",
-    "synthetic_queries": "Engine 9 · Synthetic Queries",
-    "token_density": "Engine 10 · Token Density",
+    "web_harvester": "Engine 1 | Harvester",
+    "vector_embedding": "Engine 2 | Embeddings",
+    "ner_graphs": "Engine 3 | NER Graphs",
+    "citation_gap": "Engine 4 | Citation Gaps",
+    "chunking": "Engine 5 | Chunking",
+    "drift_tracking": "Engine 6 | Drift",
+    "llm_analysis": "Engine 7 | LLM Briefs",
+    "sentiment": "Engine 8 | Sentiment",
+    "synthetic_queries": "Engine 9 | Synthetic Queries",
+    "token_density": "Engine 10 | Token Density",
 }
 
 
@@ -60,7 +60,7 @@ def collect_issues(data: Dict[str, Any]) -> List[Dict[str, Any]]:
 
     # ---- harvest integrity -------------------------------------------------
     if not di.get("harvest_ok"):
-        add("high", "web_harvester", "Harvest degraded — evidence is thin",
+        add("high", "web_harvester", "Harvest degraded  -  evidence is thin",
             f"Only {di.get('harvested_docs', 0)} documents harvested. "
             "Scores below carry wider uncertainty; re-run with higher crawl depth.")
     if not di.get("provenance_complete"):
@@ -74,7 +74,7 @@ def collect_issues(data: Dict[str, Any]) -> List[Dict[str, Any]]:
             add("critical", "citation_gap",
                 f"Brand invisible in {comp_inv:.1f}% of relevant passages",
                 "A majority of high-ranking industry content omits the brand while "
-                "citing rivals — top-priority content-gap crisis.")
+                "citing rivals  -  top-priority content-gap crisis.")
         elif comp_inv >= 35:
             add("high", "citation_gap",
                 f"Brand invisible in {comp_inv:.1f}% of relevant passages",
@@ -82,7 +82,7 @@ def collect_issues(data: Dict[str, Any]) -> List[Dict[str, Any]]:
                 "Attack the blind-spot topics in §13 first.")
         elif comp_inv <= 20:
             add("good", "citation_gap",
-                f"Strong presence — only {comp_inv:.1f}% composite invisibility",
+                f"Strong presence  -  only {comp_inv:.1f}% composite invisibility",
                 "The brand holds its ground. Defend with drift-tracked schedules.")
     per_topic = inv.get("per_topic", []) or []
     blind = sorted(
@@ -90,7 +90,7 @@ def collect_issues(data: Dict[str, Any]) -> List[Dict[str, Any]]:
         key=lambda t: float(t.get("topic_invisibility_pct") or 0), reverse=True)[:5]
     for t in blind:
         add("critical", "citation_gap",
-            f"Blind spot: “{t.get('topic')}” {float(t.get('topic_invisibility_pct') or 0):.1f}% invisible",
+            f"Blind spot: \"{t.get('topic')}\" {float(t.get('topic_invisibility_pct') or 0):.1f}% invisible",
             f"{t.get('brand_present_docs', 0)}/{t.get('relevant_docs', 0)} docs mention the brand vs "
             f"{t.get('competitor_present_docs', 0)} citing rivals.")
     weak = sorted(
@@ -99,7 +99,7 @@ def collect_issues(data: Dict[str, Any]) -> List[Dict[str, Any]]:
         key=lambda t: float(t.get("topic_invisibility_pct") or 0), reverse=True)[:5]
     for t in weak:
         add("high", "citation_gap",
-            f"Weak topic: “{t.get('topic')}” {float(t.get('topic_invisibility_pct') or 0):.1f}% invisible",
+            f"Weak topic: "{t.get('topic')}" {float(t.get('topic_invisibility_pct') or 0):.1f}% invisible",
             f"Rivals present in {t.get('competitor_present_docs', 0)} docs; "
             f"brand in {t.get('brand_present_docs', 0)}.")
 
@@ -110,7 +110,7 @@ def collect_issues(data: Dict[str, Any]) -> List[Dict[str, Any]]:
                 or "unrelated" in str(r.get("label", "")).lower()][:4]
     for r in far_rows:
         add("high", "vector_embedding",
-            f"Semantically distant: brand ↔ “{r.get('topic')}” ({float(r.get('proximity') or 0):.3f})",
+            f"Semantically distant: brand ↔ "{r.get('topic')}" ({float(r.get('proximity') or 0):.3f})",
             "The retriever sees the brand as unrelated to this topic. "
             "Needs co-occurrence content pairing brand + topic terms.")
     means = [_f(r.get("proximity")) for r in brand_rows]
@@ -134,7 +134,7 @@ def collect_issues(data: Dict[str, Any]) -> List[Dict[str, Any]]:
         if any(e.lower() == brand_l for e in agg) else None
     if rival and brand_mean is not None and rival[1] - brand_mean > 0.10:
         add("high", "vector_embedding",
-            f"“{rival[0]}” outranks the brand by {rival[1] - brand_mean:.3f} mean proximity",
+            f""{rival[0]}" outranks the brand by {rival[1] - brand_mean:.3f} mean proximity",
             f"Rival {rival[1]:.3f} vs brand {brand_mean:.3f}. Displacement content "
             "must close this exact gap topic by topic.")
 
@@ -147,7 +147,7 @@ def collect_issues(data: Dict[str, Any]) -> List[Dict[str, Any]]:
         tot = int(e.get("docs_total", 0) or 1)
         if unl > 0:
             add("high", "citation_gap",
-                f"{unl} unlinked brand mentions — instant outreach wins",
+                f"{unl} unlinked brand mentions  -  instant outreach wins",
                 "These pages already name the brand but link elsewhere. "
                 "Request citation links; highest ROI action in this report.")
         if om / max(1, tot) >= 0.70:
@@ -165,7 +165,7 @@ def collect_issues(data: Dict[str, Any]) -> List[Dict[str, Any]]:
         add("critical", "sentiment",
             f"Brand net sentiment is negative ({float(brand_sent.get('net_sentiment') or 0):.3f})",
             "Retrieved windows frame the brand hostilely. Neutralization content "
-            "is urgent — see verbatim risk windows.")
+            "is urgent  -  see verbatim risk windows.")
     risky = sorted([s for s in per_ent if int(s.get("risk_windows", 0) or 0) > 0],
                    key=lambda s: int(s.get("risk_windows", 0) or 0), reverse=True)[:4]
     for s in risky:
@@ -175,7 +175,7 @@ def collect_issues(data: Dict[str, Any]) -> List[Dict[str, Any]]:
                 "Quoted verbatim in §9. Each one can surface inside an AI answer.")
         else:
             add("medium", "sentiment",
-                f"Negative framing around “{s.get('entity')}” ({s.get('risk_windows')} windows)",
+                f"Negative framing around "{s.get('entity')}" ({s.get('risk_windows')} windows)",
                 "Rival-adjacent toxicity can bleed onto shared topics. Monitor.")
 
     # ---- drift -------------------------------------------------------------------
@@ -206,8 +206,8 @@ def collect_issues(data: Dict[str, Any]) -> List[Dict[str, Any]]:
         key=lambda t: float(t.get("tokens_needed_to_displace") or 0), reverse=True)[:3]
     for t in gap_topics:
         add("medium", "token_density",
-            f"“{t.get('topic')}” needs {t.get('tokens_needed_to_displace')} on-window tokens to displace "
-            f"“{t.get('leading_competitor')}”",
+            f""{t.get('topic')}" needs {t.get('tokens_needed_to_displace')} on-window tokens to displace "
+            f""{t.get('leading_competitor')}"",
             "Largest content investment in this run. Follow the displacement action verbatim.")
 
     # ---- poisoning -------------------------------------------------------------------------
@@ -246,7 +246,7 @@ def _r(x: Any, nd: int = 1) -> str:
     try:
         return f"{float(x):.{nd}f}"
     except (TypeError, ValueError):
-        return "—"
+        return " - "
 
 
 SEV_LABEL = {"critical": "CRITICAL", "high": "HIGH RISK", "medium": "WATCH", "good": "STRENGTH"}
@@ -277,7 +277,7 @@ def banner_html(issues: List[Dict[str, Any]], engine: str | None = None,
         f'{SEV_LABEL.get(i["sev"], i["sev"].upper())}</span>'
         f'<div class="iss-body"><b>{_esc(i["title"])}</b>'
         f'<span>{_esc(i["detail"])}'
-        + (f' <span class="muted">· {ENGINE_LABELS.get(i["engine"], "")}</span>'
+        + (f' <span class="muted">| {ENGINE_LABELS.get(i["engine"], "")}</span>'
            if not engine and i.get("engine") else "")
         + "</span></div></div>"
         for i in sel

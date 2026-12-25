@@ -21,6 +21,6 @@ def test_already_percent_passthrough():
 
 
 def test_missing_renders_dash():
-    assert pdf_pct(None) == "—"
-    assert pdf_pct100(None) == "—"
+    assert pdf_pct(None) == "-"
+    assert pdf_pct100(None) == "-"
     assert nar_pct100(None) == "&mdash;"

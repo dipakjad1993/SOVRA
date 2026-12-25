@@ -145,7 +145,7 @@ def validate_freshness(docs) -> Dict:
 
         is_live = bool(d.http_status) and 200 <= d.http_status < 300
         # Local-file corpus docs (file://) are real ground truth but were never
-        # fetched over HTTP — never claim HTTP liveness for them.
+        # fetched over HTTP  -  never claim HTTP liveness for them.
         is_local_file = str(getattr(d, "url", "")).startswith("file://") or getattr(d, "source_type", "") == "file"
         if is_local_file:
             is_live = False

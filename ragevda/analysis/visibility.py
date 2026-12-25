@@ -7,18 +7,18 @@ metrics:
   w_m * mention_share_norm)`` where the weights come from
   ``config.visibility_weights`` (default 0.7 / 0.3, validated to sum to 1.0)
   and ``mention_share_norm`` is the entity's mention share divided by the
-  LOUDEST entity's share — so the ceiling is 1.0 for the leader regardless of
+  LOUDEST entity's share  -  so the ceiling is 1.0 for the leader regardless of
   how many competitors are in the audit. The old ``share * len(entities)``
   clamp moved the ceiling with competitor count and made two audits of the
   same brand incomparable; it is gone.
-* **Three SoV ledgers** (2026 answer-surface reality — ChatGPT ships ~27.3%
+* **Three SoV ledgers** (2026 answer-surface reality  -  ChatGPT ships ~27.3%
   of answers with zero citations, AIO only 0.7%, so a citation-only score is
   blind in the biggest room; BuzzStream 2026: only 23.1% of brand mentions
   carry a domain citation):
-  - ``mention_sov_pct`` — share of corpus docs mentioning the entity
-  - ``citation_sov_pct`` — share of high-relevance docs mentioning it
+  - ``mention_sov_pct``  -  share of corpus docs mentioning the entity
+  - ``citation_sov_pct``  -  share of high-relevance docs mentioning it
     (the "retrieval-room" ledger)
-  - ``linked_sov_pct`` — share of linked-anchor docs (the click-capable
+  - ``linked_sov_pct``  -  share of linked-anchor docs (the click-capable
     ledger)
 * **Position**: rank of entity by visibility (1 = leader).
 * **Competitor median delta**: brand visibility minus median competitor
@@ -85,7 +85,7 @@ def compute_visibility(report: Dict, config) -> Dict:
             except (TypeError, ValueError):
                 pass
 
-    # mentions from proximity rows (fallback) — citation ledger is preferred
+    # mentions from proximity rows (fallback)  -  citation ledger is preferred
     mentions = {e: 0 for e in entities}
     for r in prox_rows:
         e = r.get("entity", "")

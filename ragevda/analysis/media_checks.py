@@ -2,7 +2,7 @@
 
 Harvests og:image / video signals from fetched HTML (stored on doc when the
 cleaner preserves meta) plus YouTube chapter presence in UGC docs. Merchant
-Center + Google Business Profile drive product/local AI surfaces — flag when
+Center + Google Business Profile drive product/local AI surfaces  -  flag when
 product/local topics lack them. All evidence from real fetched docs.
 """
 from __future__ import annotations

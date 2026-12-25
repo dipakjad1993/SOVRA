@@ -1,4 +1,4 @@
-"""Live LLM Answer Harvester (P0 — without this, not a GEO tool).
+"""Live LLM Answer Harvester (P0  -  without this, not a GEO tool).
 
 Queries real answer surfaces 5-10x per prompt (probabilistic noise sampling),
 parses citations + answer text, stores ``Document(source_type='answer')`` with

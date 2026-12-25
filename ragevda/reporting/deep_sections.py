@@ -1,7 +1,7 @@
 """Deep-analysis section split (god-file refactor part 2/2).
 
 reporting/deep_analysis.py (1373L) now delegates P0 GEO sections here.
-Each builder takes (report, config) and returns markdown — pure functions,
+Each builder takes (report, config) and returns markdown  -  pure functions,
 unit-testable, no I/O. deep_analysis.py imports these (facade preserved).
 """
 from __future__ import annotations
@@ -29,7 +29,7 @@ def md_fanout(report: Dict) -> str:
     lines = [f"## Fan-out coverage (avg {cov.get('avg_coverage_pct', 0)}%)"]
     for c in cov["clusters"][:10]:
         uncovered = [s["fanout"] for s in c.get("slices", []) if not s.get("covered")][:5]
-        lines.append(f"\n### {c.get('prompt', '')[:80]} — {c.get('coverage_pct', 0)}%")
+        lines.append(f"\n### {c.get('prompt', '')[:80]}  -  {c.get('coverage_pct', 0)}%")
         for u in uncovered:
             lines.append(f"- GAP: {u}")
     return "\n".join(lines) + "\n"

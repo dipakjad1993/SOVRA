@@ -1,9 +1,9 @@
-"""Channel caveats — honest scope statements for access-channel bias.
+"""Channel caveats  -  honest scope statements for access-channel bias.
 
 2026 evidence (Lee, Zenodo 18679003): API answer channels produced 0%
 Reddit citations across ChatGPT/Perplexity/Gemini/AI Mode, while web-UI
 channels produced 44% (Google AI Mode), 20% (Perplexity) and 17%
-(ChatGPT) — and 71%/46% on opinion/comparison queries. Reddit's influence
+(ChatGPT)  -  and 71%/46% on opinion/comparison queries. Reddit's influence
 flows through a *training-data pathway* (mean Spearman rho=0.554 across 12
 consumer categories) and a *web-UI retrieval pathway*; the API pathway
 categorically suppresses it.
@@ -39,7 +39,7 @@ def channel_caveats(config) -> Dict:
                 "Answer samples are taken through search APIs. A 2026 "
                 "access-channel study measured 0% Reddit citations across "
                 "ChatGPT/Perplexity/Gemini/AI Mode APIs versus 44% (Google AI "
-                "Mode), 20% (Perplexity) and 17% (ChatGPT) via web UIs — 71% "
+                "Mode), 20% (Perplexity) and 17% (ChatGPT) via web UIs  -  71% "
                 "on opinion/comparison queries through AI Mode. Reddit brand "
                 "consensus still shapes answers through training data "
                 "(mean Spearman rho=0.554, 12 categories) and web-UI "
@@ -47,10 +47,10 @@ def channel_caveats(config) -> Dict:
             ),
             "what_we_do": (
                 "Reddit is measured via direct corpus harvest (ugc_reddit="
-                f"{ugc_reddit}) — thread text enters the vector corpus even "
+                f"{ugc_reddit})  -  thread text enters the vector corpus even "
                 "when the answer channel never cites it."
                 if ugc_reddit else
-                "ugc_reddit is OFF for this run — Reddit influence is not "
+                "ugc_reddit is OFF for this run  -  Reddit influence is not "
                 "measured anywhere. Enable it for a complete picture."
             ),
             "source": "Lee 2026, Zenodo 18679003 (API vs web-UI citation channels)",
@@ -61,7 +61,7 @@ def channel_caveats(config) -> Dict:
             "severity": "info",
             "title": "No live answer sampling in this run",
             "detail": (
-                "answer_harvester=off — no API-channel claims are made. "
+                "answer_harvester=off  -  no API-channel claims are made. "
                 "Reddit influence is measured only through the harvested "
                 "corpus."
             ),
@@ -88,7 +88,7 @@ def channel_caveats(config) -> Dict:
         "caveats": caveats,
         "channel_model": {
             "corpus_harvest": "Reddit/YouTube threads ingested as documents (vector corpus)",
-            "answer_sampling": ("search APIs (Brave/Tavily/Exa) — undercounts "
+            "answer_sampling": ("search APIs (Brave/Tavily/Exa)  -  undercounts "
                                 "Reddit by channel design" if api_channel else "off"),
             "training_pathway": "model weights absorb community consensus (rho=0.554)",
             "ui_pathway": "web-UI retrieval cites Reddit (44% AI Mode / 20% Perplexity / 17% ChatGPT)",

@@ -105,7 +105,7 @@ class _EmbedCache:
 
 
 class Embedder:
-    # Ordered real-model fallback chain — modern 2024-2026 checkpoints first,
+    # Ordered real-model fallback chain  -  modern 2024-2026 checkpoints first,
     # legacy MiniLM last (fallback only). Each must be verified present in the
     # local HF cache before use (never touch network at audit time).
     # Default (2026): nomic-embed-text-v1.5 (137M, CPU 1940 tok/s, Apache-2.0,

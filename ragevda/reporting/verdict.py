@@ -45,25 +45,25 @@ def compute_exec_verdict(report: Dict, brand: str = "") -> Dict:
 
     # Verdict ladder (auditable thresholds, documented in docs/EXEC_VERDICT.md).
     if visibility >= 60 and invis <= 25 and delta >= 0:
-        verdict, tone = "WINNING — defend the lead", "good"
+        verdict, tone = "WINNING  -  defend the lead", "good"
     elif visibility >= 40 and invis <= 50:
-        verdict, tone = "COMPETITIVE — close the top-2 gaps", "warn"
+        verdict, tone = "COMPETITIVE  -  close the top-2 gaps", "warn"
     elif (isinstance(eeat_avg, (int, float)) and eeat_avg < 50) or invis >= 70:
-        verdict, tone = "CRITICAL — invisible or untrusted where it matters", "critical"
+        verdict, tone = "CRITICAL  -  invisible or untrusted where it matters", "critical"
     else:
-        verdict, tone = "AT RISK — targeted outreach required", "warn"
+        verdict, tone = "AT RISK  -  targeted outreach required", "warn"
 
     if delta >= 5:
         sentence = (f"{brand or 'Brand'} leads the competitor median by +{delta:.1f} "
-                    f"visibility points at {visibility:.1f} (#{position or '–'}), "
+                    f"visibility points at {visibility:.1f} (#{position or '-'}), "
                     f"but is still absent from {invis:.0f}% of high-relevance articles.")
     elif delta <= -5:
         sentence = (f"{brand or 'Brand'} trails the competitor median by {delta:.1f} "
-                    f"points at {visibility:.1f} (#{position or '–'}) with "
-                    f"{invis:.0f}% invisibility — the pitch list below is the recovery plan.")
+                    f"points at {visibility:.1f} (#{position or '-'}) with "
+                    f"{invis:.0f}% invisibility  -  the pitch list below is the recovery plan.")
     else:
         sentence = (f"{brand or 'Brand'} sits at {visibility:.1f} visibility "
-                    f"(#{position or '–'}, {invis:.0f}% invisible, SoV {sov:.0f}%) — "
+                    f"(#{position or '-'}, {invis:.0f}% invisible, SoV {sov:.0f}%)  -  "
                     f"neck-and-neck with the median competitor.")
 
     unlinked_pct = (100.0 * max(0, mentions - linked) / mentions) if mentions else 0.0
@@ -71,7 +71,7 @@ def compute_exec_verdict(report: Dict, brand: str = "") -> Dict:
         f"Visibility {visibility:.1f} is the means, not the outcome. "
         f"Three ledgers: mention SoV {mention_sov:.1f}% / citation SoV "
         f"{citation_sov:.1f}% / linked SoV {linked_sov:.1f}% "
-        f"({unlinked_pct:.1f}% of brand mentions carry no domain link — "
+        f"({unlinked_pct:.1f}% of brand mentions carry no domain link  -  "
         f"BuzzStream 2026: 23.1% mention+citation; DataForSEO: 27.3% "
         f"ChatGPT answers citation-free). "
         + (f"Category-ownership probability {own_prob:.0%} "
@@ -79,9 +79,9 @@ def compute_exec_verdict(report: Dict, brand: str = "") -> Dict:
            if isinstance(own_prob, (int, float)) else "")
         + (f"Highest-leverage lever: {lever.get('signal', '')} "
            f"(r={lever.get('correlation', 0):.2f}, "
-           f"{str(lever.get('verdict', '')).split(' — ')[0]})."
+           f"{str(lever.get('verdict', '')).split('  -  ')[0]})."
            if lever.get("signal") else
-           "No measured lever gap — sustain evidence-backed investment.")
+           "No measured lever gap  -  sustain evidence-backed investment.")
     )
 
     return {

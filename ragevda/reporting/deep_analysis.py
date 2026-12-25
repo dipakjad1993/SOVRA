@@ -3,7 +3,7 @@
 Every function receives the full ``report.json`` data dict and renders a
 comprehensive HTML page showing the real computed output, intermediate data,
 and methodology for that specific engine. All data is sourced directly from
-the report — no fabrication.
+the report  -  no fabrication.
 """
 
 from __future__ import annotations
@@ -223,12 +223,12 @@ def _engine_banner(data: Dict, engine: str) -> str:
     try:
         from . import issues as _issues
         return _issues.banner_html(_issues.collect_issues(data), engine=engine)
-    except Exception:  # noqa: BLE001 — highlighting must never break a page
+    except Exception:  # noqa: BLE001  -  highlighting must never break a page
         return ""
 
 
 # ---------------------------------------------------------------------------
-# 1) Web Harvester — full detail
+# 1) Web Harvester  -  full detail
 # ---------------------------------------------------------------------------
 
 def web_harvester(data: Dict, job_id: str) -> str:
@@ -237,7 +237,7 @@ def web_harvester(data: Dict, job_id: str) -> str:
     hs = meta.get("harvest_stats", {}) or {}
     di = meta.get("data_integrity", {}) or {}
     # Real provenance: top-level `provenance` list (v1.1) or freshness per_source.
-    # Never fabricate status/freshness — read recorded HTTP fields verbatim.
+    # Never fabricate status/freshness  -  read recorded HTTP fields verbatim.
     provenance = data.get("provenance", []) or []
     if not provenance:
         provenance = (data.get("freshness", {}) or {}).get("per_source", []) or []
@@ -287,7 +287,7 @@ def web_harvester(data: Dict, job_id: str) -> str:
             ])
 
     # Also from the recommendation URLs (kept for link integrity, not duplicated
-    # into the sources table — sources_table above already holds real provenance).
+    # into the sources table  -  sources_table above already holds real provenance).
     # NOTE: legacy hardcoded "200/fresh/0/True" rows were removed: they fabricated
     # provenance for off-page targets. Unknown fields now render as "unknown".
 
@@ -324,7 +324,7 @@ def web_harvester(data: Dict, job_id: str) -> str:
     </div>
 
     <div class="card" style="margin-top:14px">
-      <h3 style="margin:0 0 10px;font-size:16px;font-weight:700">Harvest Pipeline — Step by Step</h3>
+      <h3 style="margin:0 0 10px;font-size:16px;font-weight:700">Harvest Pipeline  -  Step by Step</h3>
       <div style="font-size:13px;line-height:1.8;color:var(--m3-on-surface-variant)">
         <p><b>Step 1: Query Generation.</b> For each of the <b>{_num(len(cfg.get('industry_topics', [])))}</b>
         configured industry topics, the engine generates search queries targeting
@@ -398,7 +398,7 @@ def web_harvester(data: Dict, job_id: str) -> str:
     """
 
     return _wrap(job_id, "web_harvester",
-                 "Engine 1: Zero-Cost Headless Web Harvester — Full Analysis",
+                 "Engine 1: Zero-Cost Headless Web Harvester  -  Full Analysis",
                  _engine_banner(data, "web_harvester") + harvest_detail)
 
 
@@ -484,17 +484,17 @@ def vector_embedding(data: Dict, job_id: str) -> str:
       <div style="font-size:13px;line-height:1.8;color:var(--m3-on-surface-variant)">
         <p>Every document paragraph, the target brand name, and each competitor
         concept are projected into a shared <b>{cfg.get('embedding_model', '').split('/')[-1]}</b>
-        vector space (384–1024 dimensions depending on model). The tool then computes
+        vector space (384-1024 dimensions depending on model). The tool then computes
         the <b>cosine similarity</b> between each entity vector and each topic vector:</p>
 
         <div style="background:var(--m3-surface-container-high);padding:16px 20px;border-radius:12px;
              font-family:ui-monospace,monospace;font-size:13px;margin:12px 0">
-          cosine_similarity(A, B) = (A · B) / (||A|| × ||B||)<br>
+          cosine_similarity(A, B) = (A | B) / (||A|| x ||B||)<br>
           <br>
           where A = entity embedding vector (brand or competitor)<br>
           &nbsp;&nbsp;&nbsp;&nbsp;B = topic embedding vector (industry concept)<br>
           <br>
-          Result range: 0.00 (completely unrelated) → 1.00 (identical meaning)
+          Result range: 0.00 (completely unrelated) -> 1.00 (identical meaning)
         </div>
 
         <p>The <b>proximity score</b> reported is actually the <b>cosine distance</b>
@@ -522,7 +522,7 @@ def vector_embedding(data: Dict, job_id: str) -> str:
         ["Graph density", _round(cs.get("graph", {}).get("density", 0)),
          "Ratio of actual edges to possible edges (0 = no co-occurrence)"],
         ["Proximity comparisons", _num(len(rows)),
-         "Total entity × topic cosine distance calculations"],
+         "Total entity x topic cosine distance calculations"],
         ["Gap analyses", _num(len(gaps)),
          "Topic-level brand vs competitor proximity gaps"],
       ])}
@@ -533,7 +533,7 @@ def vector_embedding(data: Dict, job_id: str) -> str:
       <p style="font-size:13px;color:var(--m3-on-surface-variant);margin:0 0 10px">
         When auto-calibration is enabled, the tool analyzes the distribution of
         document-topic similarities for each topic and sets a threshold at the
-        elbow point — documents scoring above this are "highly relevant".</p>
+        elbow point  -  documents scoring above this are "highly relevant".</p>
       {_t(thresh_table)}
     </div>
 
@@ -552,17 +552,17 @@ def vector_embedding(data: Dict, job_id: str) -> str:
       {_t([
         ["Label", "Distance Range", "Meaning"],
         ["Tight", f"&lt; {_round(thresholds.get('tight', 0.75))}",
-         "Entity is strongly associated with this topic in vector space — likely appears in RAG retrievals for this concept"],
-        ["Medium", f"{_round(thresholds.get('tight', 0.75))} – {_round(thresholds.get('far', 0.5))}",
-         "Moderate association — may appear in extended retrieval results"],
+         "Entity is strongly associated with this topic in vector space  -  likely appears in RAG retrievals for this concept"],
+        ["Medium", f"{_round(thresholds.get('tight', 0.75))} - {_round(thresholds.get('far', 0.5))}",
+         "Moderate association  -  may appear in extended retrieval results"],
         ["Far", f"&gt; {_round(thresholds.get('far', 0.5))}",
-         "Weak or no association — unlikely to appear in RAG retrievals for this topic"],
+         "Weak or no association  -  unlikely to appear in RAG retrievals for this topic"],
       ])}
     </div>
     """
 
     return _wrap(job_id, "vector_embedding",
-                 "Engine 2: Local Vector Embedding & Semantic Mapping — Full Analysis",
+                 "Engine 2: Local Vector Embedding & Semantic Mapping  -  Full Analysis",
                  _engine_banner(data, "vector_embedding") + embedding_detail)
 
 
@@ -638,7 +638,7 @@ def ner_graphs(data: Dict, job_id: str) -> str:
         mention is recorded with its document position and surrounding context.</p>
 
         <p><b>Step 2: Entity Normalization.</b> Extracted entities are normalized
-        using the configured ontology aliases — e.g., "Acme Corp", "Acme Inc",
+        using the configured ontology aliases  -  e.g., "Acme Corp", "Acme Inc",
         "ACME" all resolve to the canonical entity "Acme". This ensures accurate
         counting across variant name forms.</p>
 
@@ -646,7 +646,7 @@ def ner_graphs(data: Dict, job_id: str) -> str:
         builds a graph where nodes are entities and edges represent co-occurrence
         in the same paragraph. Edge weight = frequency of co-occurrence. This
         graph reveals which entities are structurally linked in the web's knowledge
-        graph — the signal behind citation authority.</p>
+        graph  -  the signal behind citation authority.</p>
 
         <p><b>Step 4: Graph Analysis.</b> Graph density, clustering coefficient,
         and centrality metrics reveal the structural position of each entity.
@@ -655,7 +655,7 @@ def ner_graphs(data: Dict, job_id: str) -> str:
 
         <p><b>Current graph:</b> {graph.get('nodes', 0)} nodes,
         {graph.get('edges', 0)} edges, density {_round(graph.get('density', 0))}.
-        {'No co-occurrence edges detected — entities do not appear in the same paragraphs.' if graph.get('edges', 0) == 0 else ''}</p>
+        {'No co-occurrence edges detected  -  entities do not appear in the same paragraphs.' if graph.get('edges', 0) == 0 else ''}</p>
       </div>
     </div>
 
@@ -690,7 +690,7 @@ def ner_graphs(data: Dict, job_id: str) -> str:
     """
 
     return _wrap(job_id, "ner_graphs",
-                 "Engine 3: Local NER & Knowledge Graphs — Full Analysis",
+                 "Engine 3: Local NER & Knowledge Graphs  -  Full Analysis",
                  _engine_banner(data, "ner_graphs") + ner_detail)
 
 
@@ -747,7 +747,7 @@ def citation_gap(data: Dict, job_id: str) -> str:
 
     citation_detail = f"""
     <div class="card" style="margin-top:14px">
-      <h3 style="margin:0 0 10px;font-size:16px;font-weight:700">RAG Invisibility Index — Composite Score</h3>
+      <h3 style="margin:0 0 10px;font-size:16px;font-weight:700">RAG Invisibility Index  -  Composite Score</h3>
       <div class="m3-grid" style="grid-template-columns:repeat(4,1fr)">
         <div class="m3-kpi"><div class="v" style="color:var(--m3-error)">{_round(cite.get('rag_invisibility_index'))}</div>
           <div class="l">RAG Invisibility Index</div></div>
@@ -816,7 +816,7 @@ def citation_gap(data: Dict, job_id: str) -> str:
     """
 
     return _wrap(job_id, "citation_gap",
-                 "Engine 4: Citation Gap & Invisibility Index — Full Analysis",
+                 "Engine 4: Citation Gap & Invisibility Index  -  Full Analysis",
                  _engine_banner(data, "citation_gap") + citation_detail)
 
 
@@ -838,7 +838,7 @@ def chunking_engine(data: Dict, job_id: str) -> str:
         doc_table.append([
             _esc(doc_id[:16]),
             _num(windows),
-            "—" ,
+            " - " ,
             _num(est_tokens),
         ])
 
@@ -869,14 +869,14 @@ def chunking_engine(data: Dict, job_id: str) -> str:
       <div style="font-size:13px;line-height:1.8;color:var(--m3-on-surface-variant)">
         <p><b>The Problem:</b> AI search engines (Google AI Overviews, Perplexity,
         ChatGPT, etc.) do NOT embed entire web pages as single vectors. They split
-        pages into <b>retrieval windows</b> of 256–512 tokens each, then embed
-        and rank each window independently. A 3,000-word article becomes 4–8 separate
+        pages into <b>retrieval windows</b> of 256-512 tokens each, then embed
+        and rank each window independently. A 3,000-word article becomes 4-8 separate
         chunks.</p>
 
         <p><b>Why naive whole-page scoring fails:</b> If you score an entire article
         as one vector, a page that mentions your brand once in paragraph 3 and
         discusses competitors for the other 90% will show a high "brand proximity"
-        score — a massive false positive. The retriever would never actually surface
+        score  -  a massive false positive. The retriever would never actually surface
         your brand from that page because the relevant chunk (where your brand
         appears) is a tiny fraction of the content.</p>
 
@@ -926,7 +926,7 @@ def chunking_engine(data: Dict, job_id: str) -> str:
     """
 
     return _wrap(job_id, "chunking",
-                 "Engine 5: RAG Chunking & Contextual Window Simulator — Full Analysis",
+                 "Engine 5: RAG Chunking & Contextual Window Simulator  -  Full Analysis",
                  _engine_banner(data, "chunking") + chunk_detail)
 
 
@@ -998,7 +998,7 @@ def drift_tracking(data: Dict, job_id: str) -> str:
           into a DuckDB time-series database at the end of each run.</li>
           <li><b>Computes deltas</b> by comparing the current run's metrics to the
           most recent prior run for the same brand+topics combination.</li>
-          <li><b>Applies anomaly detection</b> — flags any metric that moved more
+          <li><b>Applies anomaly detection</b>  -  flags any metric that moved more
           than 2 standard deviations from the historical mean as an "anomaly".</li>
           <li><b>Generates alerts</b> with specific descriptions like "Proximity to
           Topic X drifted 12% farther away after Competitor B launched their
@@ -1037,7 +1037,7 @@ def drift_tracking(data: Dict, job_id: str) -> str:
     </div>"""
 
     return _wrap(job_id, "drift_tracking",
-                 "Engine 6: Semantic Drift Tracking & Time-Series DB — Full Analysis",
+                 "Engine 6: Semantic Drift Tracking & Time-Series DB  -  Full Analysis",
                  _engine_banner(data, "drift_tracking") + drift_detail)
 
 
@@ -1133,7 +1133,7 @@ def llm_analysis(data: Dict, job_id: str) -> str:
     </div>"""
 
     return _wrap(job_id, "llm_analysis",
-                 "Engine 7: Local LLM Summarization & Gap Analysis — Full Analysis",
+                 "Engine 7: Local LLM Summarization & Gap Analysis  -  Full Analysis",
                  _engine_banner(data, "llm_analysis") + llm_detail)
 
 
@@ -1190,10 +1190,10 @@ def sentiment_audit(data: Dict, job_id: str) -> str:
       <h3 style="margin:0 0 10px;font-size:16px;font-weight:700">How the Sentiment Auditor Works</h3>
       <div style="font-size:13px;line-height:1.8;color:var(--m3-on-surface-variant)">
         <p><b>The Problem:</b> RAG engines don't just retrieve based on vector
-        proximity — the sentiment of adjacent tokens matters. If an LLM retrieves
+        proximity  -  the sentiment of adjacent tokens matters. If an LLM retrieves
         your brand but the surrounding text says "Acme is expensive and unreliable",
         the AI answer will carry that negative framing. This is a "Brand Sentiment
-        Risk in RAG" — your brand appears in the answer, but with hostile context.</p>
+        Risk in RAG"  -  your brand appears in the answer, but with hostile context.</p>
 
         <p><b>What this engine does:</b></p>
         <ol>
@@ -1246,7 +1246,7 @@ def sentiment_audit(data: Dict, job_id: str) -> str:
     </div>"""
 
     return _wrap(job_id, "sentiment",
-                 "Engine 8: RAG Chunk Hallucination & Sentiment Auditor — Full Analysis",
+                 "Engine 8: RAG Chunk Hallucination & Sentiment Auditor  -  Full Analysis",
                  _engine_banner(data, "sentiment") + sent_detail)
 
 
@@ -1312,8 +1312,8 @@ def synthetic_queries(data: Dict, job_id: str) -> str:
 
         <p><b>Actionable output:</b> These synthetic queries become the exact
         Q&A / FAQ targets for your content team. Writing content that answers
-        these specific questions — with your brand's entity in the same retrieval
-        window — is the most direct path to winning RAG visibility.</p>
+        these specific questions  -  with your brand's entity in the same retrieval
+        window  -  is the most direct path to winning RAG visibility.</p>
       </div>
     </div>
 
@@ -1324,7 +1324,7 @@ def synthetic_queries(data: Dict, job_id: str) -> str:
     """
 
     return _wrap(job_id, "synthetic_queries",
-                 "Engine 9: Synthetic Query Generator (Reverse-Engineer RAG) — Full Analysis",
+                 "Engine 9: Synthetic Query Generator (Reverse-Engineer RAG)  -  Full Analysis",
                  _engine_banner(data, "synthetic_queries") + syn_detail)
 
 
@@ -1432,7 +1432,7 @@ def token_density(data: Dict, job_id: str) -> str:
     """
 
     return _wrap(job_id, "token_density",
-                 "Engine 10: Automated Token Density Adjuster — Full Analysis",
+                 "Engine 10: Automated Token Density Adjuster  -  Full Analysis",
                  _engine_banner(data, "token_density") + density_detail)
 
 
@@ -1454,16 +1454,16 @@ def render_deep(job_id: str, feature: str, data: Dict) -> str:
 
 # (feature key, nav-number, display title) in presentation order
 _ALL_SECTIONS = [
-    ("web_harvester", "1", "1 · Zero-Cost Headless Web Harvester"),
-    ("vector_embedding", "2", "2 · Local Vector Embedding &amp; Semantic Mapping"),
-    ("ner_graphs", "3", "3 · Local NER &amp; Knowledge Graphs"),
-    ("citation_gap", "4", "4 · Unlinked Authority &amp; Citation Gap Finder"),
-    ("chunking", "5", "5 · RAG Chunking &amp; Contextual-Window Simulator"),
-    ("drift_tracking", "6", "6 · Semantic Drift Tracking &amp; Time-Series DB"),
-    ("llm_analysis", "7", "7 · Local LLM Summarization &amp; Gap Analysis"),
-    ("sentiment", "8", "8 · RAG Chunk Hallucination &amp; Sentiment Auditor"),
-    ("synthetic_queries", "9", "9 · Synthetic Query Generator (Reverse-Engineer RAG)"),
-    ("token_density", "10", "10 · Automated Token Density Adjuster"),
+    ("web_harvester", "1", "1 | Zero-Cost Headless Web Harvester"),
+    ("vector_embedding", "2", "2 | Local Vector Embedding &amp; Semantic Mapping"),
+    ("ner_graphs", "3", "3 | Local NER &amp; Knowledge Graphs"),
+    ("citation_gap", "4", "4 | Unlinked Authority &amp; Citation Gap Finder"),
+    ("chunking", "5", "5 | RAG Chunking &amp; Contextual-Window Simulator"),
+    ("drift_tracking", "6", "6 | Semantic Drift Tracking &amp; Time-Series DB"),
+    ("llm_analysis", "7", "7 | Local LLM Summarization &amp; Gap Analysis"),
+    ("sentiment", "8", "8 | RAG Chunk Hallucination &amp; Sentiment Auditor"),
+    ("synthetic_queries", "9", "9 | Synthetic Query Generator (Reverse-Engineer RAG)"),
+    ("token_density", "10", "10 | Automated Token Density Adjuster"),
 ]
 
 _SECTION_TAGS = {
@@ -1512,7 +1512,7 @@ def render_all(job_id: str, data: Dict) -> str:
             + _issues.summary_strip_html(_all_issues)
             + _issues.banner_html(_all_issues, engine=None, limit=8)
         )
-    except Exception:  # noqa: BLE001 — highlighting must never break a page
+    except Exception:  # noqa: BLE001  -  highlighting must never break a page
         _issues_head = ""
 
     # 2) In-page jump nav across all engines
@@ -1527,7 +1527,7 @@ def render_all(job_id: str, data: Dict) -> str:
         )
     jump += "</div>"
 
-    # 3) Each engine's full detail — extracted body + a section heading.
+    # 3) Each engine's full detail  -  extracted body + a section heading.
     # The generator wraps with _wrap (h2 + nav). We swap the bundled nav for a
     # clean in-page heading and an anchor, so they stack on one page.
     blocks = []
@@ -1542,7 +1542,7 @@ def render_all(job_id: str, data: Dict) -> str:
             f'<h2 class="m3-h2" style="margin:0;font-size:20px">{title}</h2></div>'
             f'<div class="skel" style="height:16px;margin:6px 0"></div>'
             f'<div class="skel" style="height:16px;width:70%;margin:6px 0"></div>'
-            f'<p class="hint">Loading computed evidence for this engine…</p>'
+            f'<p class="hint">Loading computed evidence for this engine...</p>'
             f'</section>'
         )
 

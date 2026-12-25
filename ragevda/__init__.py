@@ -1,4 +1,4 @@
-"""SOVRA — Know your share of voice before the answer is written.
+"""SOVRA  -  Know your share of voice before the answer is written.
 
 A zero-cost, local-first intelligence engine that audits how modern AI search
 engines (Gemini, SearchGPT, Google AI Overviews) semantically perceive a

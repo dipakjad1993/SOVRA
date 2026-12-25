@@ -2,14 +2,14 @@
 
 Ingests three of the tool's direct inputs without relying on a search engine:
 
-* ``content_feeds`` (competitor / industry RSS or sitemap URLs) — parses each
+* ``content_feeds`` (competitor / industry RSS or sitemap URLs)  -  parses each
   feed, then fetches every entry's article URL so newly-published competitor
   content is pulled in near-real-time.
-* ``serp_footprints`` (search-engine scraping footprints) — concrete source
+* ``serp_footprints`` (search-engine scraping footprints)  -  concrete source
   URLs surfaced by specific AI-engine surfaces (Google AI Overview citations,
   Bing AI Mode URLs, Perplexity sources) ingested separately and tagged by
   engine, instead of one blended SERP scrape.
-* ``corpus_files`` / ``corpus_dir`` (historical ground-truth corpora) — copies
+* ``corpus_files`` / ``corpus_dir`` (historical ground-truth corpora)  -  copies
   of the operator's own brand / whitepapers, so the report can compare the
   Internal Brand Perception Vector against the Web RAG Vector.
 
@@ -33,14 +33,14 @@ logger = get_logger("ragevda.harvester.feeds")
 
 def _clean_url(raw: str) -> str:
     """Normalize a user-supplied URL, stripping Markdown link wrappers
-    (``[https://…](https://…)``) and stray whitespace/quote/bracket characters
+    (``[https://...](https://...)``) and stray whitespace/quote/bracket characters
     so a pasted link always resolves even when copied from a rich editor."""
     if not raw:
         return ""
     url = raw.strip()
     # strip surrounding quotes
     url = url.strip("\"'`")
-    # unwrap [label](url) Markdown — take the inside of the trailing parens
+    # unwrap [label](url) Markdown  -  take the inside of the trailing parens
     m = re.search(r"\]\(\s*(\S+?)\s*\)$", url)
     if m:
         url = m.group(1)

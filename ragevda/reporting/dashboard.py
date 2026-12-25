@@ -67,9 +67,9 @@ def _brand_health_issues(data: Dict[str, Any], brand: str):
     if hs.get("empty_queries"):
         issues.append(("warn",
             f"{hs['empty_queries']} of {hs.get('queries', 0)} searches returned 0 results",
-            "Some expanded queries (e.g. '… news') had no hits. The harvester "
+            "Some expanded queries (e.g. '... news') had no hits. The harvester "
             "auto-retried simpler variants, but a high count signals DuckDuckGo "
-            "rate-limiting — reduce topic count, lower crawl depth, or retry later."))
+            "rate-limiting  -  reduce topic count, lower crawl depth, or retry later."))
     for t in data["invisibility"]["per_topic"]:
         if t["relevant_docs"] == 0:
             continue
@@ -85,7 +85,7 @@ def _brand_health_issues(data: Dict[str, Any], brand: str):
         if t["vector_share_of_voice_pct"] < 20:
             issues.append(("warn",
                 f"Low Vector Share of Voice in '{t['topic']}' ({t['vector_share_of_voice_pct']}%)",
-                "Your brand's semantic footprint is small vs competitors — prioritize "
+                "Your brand's semantic footprint is small vs competitors  -  prioritize "
                 "content and off-page work in this topic."))
     for r in data["proximity"]["rows"]:
         if r["entity"] == brand and r["label"] == "Far":
@@ -135,8 +135,8 @@ def _render_advanced(adv: Dict[str, Any], brand: str, cfg: Dict,
         <section><h2>Real-Time Source Freshness &amp; Liveness</h2>
         <div class="kpis">
           <div class="kpi"><div class="v">{fs.get('live_pct',0)}%</div><div class="l">Live (HTTP 2xx)</div></div>
-          <div class="kpi"><div class="v">{fs.get('median_age_days','—')}</div><div class="l">Median age (days)</div></div>
-          <div class="kpi"><div class="v">{fs.get('max_age_days','—')}</div><div class="l">Oldest source (days)</div></div>
+          <div class="kpi"><div class="v">{fs.get('median_age_days',' - ')}</div><div class="l">Median age (days)</div></div>
+          <div class="kpi"><div class="v">{fs.get('max_age_days',' - ')}</div><div class="l">Oldest source (days)</div></div>
           <div class="kpi"><div class="v">{fs.get('total_sources',0)}</div><div class="l">Sources checked</div></div>
         </div>
         <div class="kpis">{fr_rows}</div>
@@ -156,7 +156,7 @@ def _render_advanced(adv: Dict[str, Any], brand: str, cfg: Dict,
             for e in engines:
                 c = next((x for x in cells if x["topic"] == t and x["engine"] == e), None)
                 if c is None:
-                    tds += "<td class='muted'>—</td>"
+                    tds += "<td class='muted'> - </td>"
                 else:
                     v = c["vector_sov_pct"]
                     color = _GOOD if v >= 50 else (_WARN if v >= 25 else _BAD)
@@ -166,9 +166,9 @@ def _render_advanced(adv: Dict[str, Any], brand: str, cfg: Dict,
                     )
             rows += f"<tr><td>{_esc(t)}</td>{tds}</tr>"
         parts.append(f"""
-        <section><h2>Vector Share of Voice — topic × AI-engine matrix</h2>
+        <section><h2>Vector Share of Voice  -  topic x AI-engine matrix</h2>
         <table><thead><tr><th>Topic</th>{head}</tr></thead><tbody>{rows}</tbody></table>
-        <div class="footer">Green ≥ 50%, amber 25–49%, red &lt; 25% brand dominance.
+        <div class="footer">Green ≥ 50%, amber 25-49%, red &lt; 25% brand dominance.
         SoV numbers are computed from real on-page retrieval features (authority,
         recency, verbosity, title-directness, entity-richness) measured live from
         the corpus; the engine differences are emergent, not a fixed affinity table.
@@ -182,7 +182,7 @@ def _render_advanced(adv: Dict[str, Any], brand: str, cfg: Dict,
             ds = d["density_gap_ratio"]
             drows += (
                 f"<tr class='row-{ 'bad' if d['severity']=='critical' else ('warn' if d['severity']=='high' else 'good') }'"
-                f"><td>{_esc(d['topic'])}</td><td>{_esc(d['leading_competitor'] or '—')}</td>"
+                f"><td>{_esc(d['topic'])}</td><td>{_esc(d['leading_competitor'] or ' - ')}</td>"
                 f"<td>{d['brand_on_window_usage_tokens']}</td><td>{d['leader_on_window_usage_tokens']}</td>"
                 f"<td>{_bar(d['brand_density'], max(d['leader_density'], d['brand_density'], 0.01) or 1.0, 'var(--m3-primary)')}</td>"
                 f"<td>{d['tokens_needed_to_displace']}</td><td>{_esc(d['severity'])}</td></tr>"
@@ -219,7 +219,7 @@ def _render_advanced(adv: Dict[str, Any], brand: str, cfg: Dict,
             risk_rows += (
                 f"<tr class='row-bad'><td>{_esc(r['entity'])}</td>"
                 f"<td class='src'><a href='{_esc(r['url'])}' target='_blank'>{_esc(r['title'][:50])}</a></td>"
-                f"<td>{r['polarity']:+.3f}</td><td>{_esc(r['snippet'][:200])}{'…' if len(r['snippet'])>200 else ''}</td></tr>"
+                f"<td>{r['polarity']:+.3f}</td><td>{_esc(r['snippet'][:200])}{'...' if len(r['snippet'])>200 else ''}</td></tr>"
             )
         parts.append(f"""
         <section><h2>RAG Chunk Hallucination &amp; Sentiment Auditor</h2>
@@ -249,7 +249,7 @@ def _render_advanced(adv: Dict[str, Any], brand: str, cfg: Dict,
     parts.append(f"""
     <section><h2>Vector Poisoning / Negative-SEO Detection</h2>
     <p class="muted">Brand poisoning status: <b style="color:{status_color}">{status.upper()}</b>
-    &nbsp;·&nbsp; {pois.get('toxic_source_count',0)} toxic source(s) of {pois.get('total_sources',0)} audited.</p>
+    &nbsp;|&nbsp; {pois.get('toxic_source_count',0)} toxic source(s) of {pois.get('total_sources',0)} audited.</p>
     {('<h2 style="font-size:15px">Suspicious co-citing sources</h2><table><thead><tr><th>URL</th><th>Domain</th><th>Risk</th><th>Factors</th></tr></thead><tbody>' + psrc_rows + '</tbody></table>') if psrc_rows else ''}
     <h2 style="font-size:15px">Entity exposure</h2>
     <table><thead><tr><th>Entity</th><th>Sources co-cited</th><th>Toxic sources</th><th>Toxic share</th></tr></thead><tbody>{exp_rows}</tbody></table>
@@ -325,14 +325,14 @@ def _render_advanced(adv: Dict[str, Any], brand: str, cfg: Dict,
         vrows = ""
         for r in vis["table"][:12]:
             vrows += (
-                f"<tr><td>#{r.get('position','–')}</td><td>{_esc(r.get('entity',''))}</td>"
+                f"<tr><td>#{r.get('position','-')}</td><td>{_esc(r.get('entity',''))}</td>"
                 f"<td><b>{r.get('visibility',0)}</b></td>"
                 f"<td>{r.get('mentions',0)} / {r.get('citations_linked',0)} linked</td>"
                 f"<td>{r.get('mention_share_pct',0)}%</td></tr>"
             )
         parts.append(f"""
         <section><h2>C-suite Visibility Score (auditable, Semrush-style)</h2>
-        <p class="muted">Brand <b>{vis.get('brand_visibility',0)}</b> (#{vis.get('brand_position','–')})
+        <p class="muted">Brand <b>{vis.get('brand_visibility',0)}</b> (#{vis.get('brand_position','-')})
         vs competitor median <b>{vis.get('competitor_median_visibility',0)}</b>
         (Δ <b>{vis.get('delta_vs_median',0):+.1f}</b>). Mentions vs linked-citations split per entity.</p>
         <table><thead><tr><th>Pos</th><th>Entity</th><th>Visibility 0-100</th>
@@ -355,7 +355,7 @@ def _render_advanced(adv: Dict[str, Any], brand: str, cfg: Dict,
           <div class="kpi"><div class="v">{_esc(ov.get('status','UNKNOWN'))}</div><div class="l">Volatility status</div></div>
           <div class="kpi"><div class="v">{ov.get('mean_stdev',0)}</div><div class="l">Mean stdev</div></div>
           <div class="kpi"><div class="v">{ov.get('prompts_with_repeats',0)}/{ov.get('prompts_tracked',0)}</div><div class="l">Prompts w/ repeats</div></div>
-          <div class="kpi"><div class="v">×{ov.get('answer_repeats',0)}</div><div class="l">Repeats / prompt</div></div>
+          <div class="kpi"><div class="v">x{ov.get('answer_repeats',0)}</div><div class="l">Repeats / prompt</div></div>
         </div>
         <p class="muted">{_esc(ov.get('note','Single-sample runs are labelled, never smoothed. Set answer_harvester: multi + answer_repeats: 5-10 for real volatility.'))}</p>
         {('<table><thead><tr><th>Topic</th><th>Δ SoV</th><th>Δ proximity</th><th>Trend</th><th>Prior</th></tr></thead><tbody>' + drows + '</tbody></table>') if drows else ''}
@@ -369,9 +369,9 @@ def _render_advanced(adv: Dict[str, Any], brand: str, cfg: Dict,
             for r in (ee.get("rows", []) or [])[:10]
         )
         parts.append(f"""
-        <section><h2>E-E-A-T Gate (avg {ee.get('avg_score','–')}, {ee.get('critical_count',0)} CRITICAL)</h2>
+        <section><h2>E-E-A-T Gate (avg {ee.get('avg_score','-')}, {ee.get('critical_count',0)} CRITICAL)</h2>
         <table><thead><tr><th>URL</th><th>Score</th><th>Verdict</th></tr></thead><tbody>{erows}</tbody></table>
-        <div class="footer">Scores &lt;50 are CRITICAL — add author identity, first-hand experience, citations.</div></section>""")
+        <div class="footer">Scores &lt;50 are CRITICAL  -  add author identity, first-hand experience, citations.</div></section>""")
 
     eg = adv.get("entity_gain", {}) or {}
     if eg.get("rows"):
@@ -381,7 +381,7 @@ def _render_advanced(adv: Dict[str, Any], brand: str, cfg: Dict,
             for r in (eg.get("rows", []) or [])[:10]
         )
         parts.append(f"""
-        <section><h2>Entity Density + Information Gain (avg {eg.get('avg_score','–')})</h2>
+        <section><h2>Entity Density + Information Gain (avg {eg.get('avg_score','-')})</h2>
         <p class="muted">Cited passages average ~20.6% entity density vs ~7% web baseline. 15+ entities/page + stats/quotes win.</p>
         <table><thead><tr><th>URL</th><th>Entities</th><th>Score</th></tr></thead><tbody>{grows}</tbody></table></section>""")
 
@@ -395,7 +395,7 @@ def _render_advanced(adv: Dict[str, Any], brand: str, cfg: Dict,
         parts.append(f"""
         <section><h2>Subreddit Topic Map (Reddit is ~22% of AI citations)</h2>
         <table><thead><tr><th>Subreddit</th><th>Threads</th><th>Brand mentions</th><th>Outreach action</th></tr></thead><tbody>{rrows}</tbody></table>
-        <div class="footer">Perplexity cites Reddit in ~46.7% of responses, AIO ~21%, ChatGPT ~5%. Contribute genuine answers from real team members — never promo-spam.</div></section>""")
+        <div class="footer">Perplexity cites Reddit in ~46.7% of responses, AIO ~21%, ChatGPT ~5%. Contribute genuine answers from real team members  -  never promo-spam.</div></section>""")
 
     med = adv.get("media", {}) or {}
     if med.get("rows") or med.get("summary"):
@@ -440,11 +440,11 @@ def _render_advanced(adv: Dict[str, Any], brand: str, cfg: Dict,
         at = adv.get(_key, {}) or {}
         if at and at.get("configured") is False:
             parts.append(f"""
-            <section><h2>{_title} — not configured</h2>
+            <section><h2>{_title}  -  not configured</h2>
             <p class="muted">{_esc(at.get('note', at.get('error', 'Set credentials to wire real attribution; never synthesised.')))}</p></section>""")
         elif at and at.get("configured"):
             parts.append(f"""
-            <section><h2>{_title} — wired</h2>
+            <section><h2>{_title}  -  wired</h2>
             <p class="muted">Real API pull configured. See report.json advanced.{_key} for rows.</p></section>""")
 
     # ---- LLM rationale ----------------------------------------------
@@ -525,7 +525,7 @@ def render_dashboard(data: Dict[str, Any]) -> str:
     # ---- off-page targets -----------------------------------------
     tgt_rows = ""
     for i, t in enumerate(cit["off_page_targets"][:25], 1):
-        comps = ", ".join(t["competitors_present"]) or "—"
+        comps = ", ".join(t["competitors_present"]) or " - "
         tgt_rows += (
             f"<tr><td>{i}</td><td><a href='{_esc(t['url'])}' target='_blank'>"
             f"{_esc(t['title'][:70])}</a></td><td>{_esc(t['source_type'])}</td>"
@@ -551,8 +551,8 @@ def render_dashboard(data: Dict[str, Any]) -> str:
             f"<td class='src'><a href='{_esc(s.get('url', ''))}' target='_blank'>"
             f"{_esc(s.get('title', '')[:60])}</a></td>"
             f"<td class='num'><code class='m3-code' title='{_esc(s.get('content_hash', ''))}'>"
-            f"{_esc(str(s.get('content_hash', '') or '—')[:10])}</code></td>"
-            f"<td class='num'>{_esc(s.get('fetch_ms', s.get('fetch_latency_ms', '—')))} ms</td></tr>"
+            f"{_esc(str(s.get('content_hash', '') or ' - ')[:10])}</code></td>"
+            f"<td class='num'>{_esc(s.get('fetch_ms', s.get('fetch_latency_ms', ' - ')))} ms</td></tr>"
         )
     if not prov_rows:
         prov_rows = "<tr><td colspan='10' class='muted'>No sources harvested.</td></tr>"
@@ -596,10 +596,10 @@ def render_dashboard(data: Dict[str, Any]) -> str:
         f"(0 = unlimited)"
     )
 
-    # ---- methodology (Feature A–D + outputs) -----------------------
+    # ---- methodology (Feature A-D + outputs) -----------------------
     methodology = """
     <div class="method">
-      <h3>Feature A — Zero-Cost Headless Web Harvester</h3>
+      <h3>Feature A  -  Zero-Cost Headless Web Harvester</h3>
       <p><b>What it does:</b> Pulls the top web pages, Reddit discussions and news
       articles via DuckDuckGo (no API key) and optionally a local SearXNG instance,
       then strips headers, footers, sidebars and ads with trafilatura/BeautifulSoup
@@ -610,16 +610,16 @@ def render_dashboard(data: Dict[str, Any]) -> str:
       <p><b>What to do:</b> If searches return 0 (rate-limited), reduce topics or
       retry; supply a local corpus folder as a guaranteed fallback.</p>
 
-      <h3>Feature B — Local Vector Embedding &amp; Semantic Mapping</h3>
+      <h3>Feature B  -  Local Vector Embedding &amp; Semantic Mapping</h3>
       <p><b>What it does:</b> sentence-transformers (all-MiniLM-L6-v2 / bge-small) runs
       locally on CPU/GPU and converts paragraphs, your brand and topics into vectors;
       cosine similarity (0.00 = unrelated, 1.00 = identical) measures proximity.</p>
-      <p><b>Why we analyze it:</b> Retrieval is similarity-based. Low brand–topic
+      <p><b>Why we analyze it:</b> Retrieval is similarity-based. Low brand-topic
       proximity means a RAG system is unlikely to pull your content when the topic is queried.</p>
       <p><b>What to do:</b> Raise proximity by publishing topic-aligned content; watch
       the Proximity matrix and its confidence (real mention count) per row.</p>
 
-      <h3>Feature C — Local Named Entity Recognition &amp; Knowledge Graphs</h3>
+      <h3>Feature C  -  Local Named Entity Recognition &amp; Knowledge Graphs</h3>
       <p><b>What it does:</b> spaCy extracts ORG/PRODUCT/PERSON entities; networkx
       builds a co-occurrence graph tracking how often competitors appear beside your
       topics vs how often your brand does.</p>
@@ -628,7 +628,7 @@ def render_dashboard(data: Dict[str, Any]) -> str:
       <p><b>What to do:</b> Earn co-mentions via guest posts, partnerships and
       citations on the high-density pages listed below.</p>
 
-      <h3>Feature D — Unlinked Authority &amp; Citation Gap Finder</h3>
+      <h3>Feature D  -  Unlinked Authority &amp; Citation Gap Finder</h3>
       <p><b>What it does:</b> Audits every article to classify your brand as
       linked, unlinked (mentioned, no link) or omitted while competitors are cited.</p>
       <p><b>Why we analyze it:</b> An unlinked or omitted mention is lost authority.
@@ -637,10 +637,10 @@ def render_dashboard(data: Dict[str, Any]) -> str:
       unlinked mentions, and displace competitor-only citations.</p>
 
       <h3>Outputs you are looking at</h3>
-      <p>KPI cards → corpus size, invisibility, share-of-voice. Proximity matrix →
-      per-topic brand/competitor meaning overlap. Invisibility/SoV → per-topic gap.
-      Link-vs-mention → citation health. Off-Page Targets → the link backlog.
-      Provenance → every real URL behind the numbers. Recommendations → prioritized plan.</p>
+      <p>KPI cards -> corpus size, invisibility, share-of-voice. Proximity matrix ->
+      per-topic brand/competitor meaning overlap. Invisibility/SoV -> per-topic gap.
+      Link-vs-mention -> citation health. Off-Page Targets -> the link backlog.
+      Provenance -> every real URL behind the numbers. Recommendations -> prioritized plan.</p>
     </div>
     """
 
@@ -676,7 +676,7 @@ def render_dashboard(data: Dict[str, Any]) -> str:
         f"({support*100:.0f}%) &nbsp;|&nbsp; Duplicates removed: "
         f"{integ.get('dedup_removed',0)} &nbsp;|&nbsp; Harvest OK: "
         f"{integ.get('harvest_ok')}.<br><b>Read this first:</b> scores are "
-        f"real, model-derived estimates from the harvested corpus — verify "
+        f"real, model-derived estimates from the harvested corpus  -  verify "
         f"outreach targets manually. A low score means the run is not "
         f"trustworthy, not that the tool failed.</div></div>"
     )
@@ -687,19 +687,19 @@ def render_dashboard(data: Dict[str, Any]) -> str:
         _vd = _verdict(data, brand)
     except Exception:
         _vd = {"verdict": "Report ready", "tone": "warn", "sentence": "",
-               "visibility": 0, "position": "–", "mentions": 0,
+               "visibility": 0, "position": "-", "mentions": 0,
                "citations_linked": 0, "delta_vs_median": 0,
                "invisibility_pct": 0, "sov_pct": 0}
     _tone_cls = {"good": "good", "warn": "warn",
                  "critical": "critical", "info": "info"}.get(_vd.get("tone", "warn"), "warn")
     verdict_banner = (
         f"<div class='issue {_tone_cls}' style='margin:18px 0 0;border-left-width:6px;'>"
-        f"<div class='issue-title'>TL;DR — {_esc(_vd.get('verdict',''))} "
-        f"(Visibility {_vd.get('visibility',0)} · #{_vd.get('position','–')} · "
+        f"<div class='issue-title'>TL;DR  -  {_esc(_vd.get('verdict',''))} "
+        f"(Visibility {_vd.get('visibility',0)} | #{_vd.get('position','-')} | "
         f"Δ {_vd.get('delta_vs_median',0):+.1f} vs median)</div>"
         f"<div class='issue-detail'>{_esc(_vd.get('sentence',''))}<br>"
-        f"Mentions {_vd.get('mentions',0)} ({_vd.get('citations_linked',0)} linked) · "
-        f"Invisible {_vd.get('invisibility_pct',0)}% · SoV {_vd.get('sov_pct',0)}%.</div></div>"
+        f"Mentions {_vd.get('mentions',0)} ({_vd.get('citations_linked',0)} linked) | "
+        f"Invisible {_vd.get('invisibility_pct',0)}% | SoV {_vd.get('sov_pct',0)}%.</div></div>"
     )
 
     def _scope_html(doc: str) -> str:
@@ -711,7 +711,7 @@ def render_dashboard(data: Dict[str, Any]) -> str:
     html_doc = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SOVRA Report — {_esc(brand)}</title>
+<title>SOVRA Report  -  {_esc(brand)}</title>
 <style>
 {_STYLE}
 /* ---- report-specific component polish on top of the shared M3 system ---- */
@@ -845,7 +845,7 @@ green rows are confirmed live pages). "Relevance" = cosine similarity to each
 document's most relevant topic (vs its auto-calibrated threshold). Content hashes and
 final URLs are stored in <code class="m3-code">sources.csv</code> / <code class="m3-code">report.json</code> so any
 number can be independently audited. The hash and latency columns above make the
-provenance visible in the report itself — no CSV archaeology required.</div></section>
+provenance visible in the report itself  -  no CSV archaeology required.</div></section>
 
 <section id="recs"><h2 class="m3-h2">Prioritized Recommendations</h2>{rec_html}</section>
 

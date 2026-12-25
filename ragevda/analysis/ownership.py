@@ -1,21 +1,21 @@
-"""Category-ownership score — P(brand holds the topic) across runs.
+"""Category-ownership score  -  P(brand holds the topic) across runs.
 
 2026 evidence (Semrush, July 2026): only 15.2% of AI search categories have
 a clear owner, 53.7% are unsettled, and among highest-demand categories just
-11.3% are owned — but brands that clearly own a category held first place in
+11.3% are owned  -  but brands that clearly own a category held first place in
 **90.4% of month-over-month comparisons**. Ownership is the durable moat;
 single-run dashboards miss it.
 
 Definition used here (fully auditable, from drift history):
 
-* ``current_leader`` — brand's weighted SoV this run strictly exceeds the
+* ``current_leader``  -  brand's weighted SoV this run strictly exceeds the
   strongest competitor's weighted SoV on that topic.
-* ``ownership_probability`` — fraction of historical runs in which the
+* ``ownership_probability``  -  fraction of historical runs in which the
   brand's recorded SoV exceeded the recorded strongest-competitor SoV
   (Laplace-smoothed with +1/+1 so a single run never reports 0.0 or 1.0).
   Runs recorded before the competitor series existed are excluded from the
   denominator and counted in ``coverage``.
-* ``stability`` — 1 - normalized stdev of the brand SoV series (0..1); high
+* ``stability``  -  1 - normalized stdev of the brand SoV series (0..1); high
   probability + high stability = durable ownership.
 
 The Semrush context numbers are quoted as external evidence, never blended

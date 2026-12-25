@@ -4,7 +4,7 @@
 visibility (Princeton/KDD 2024); definition sentence 2x cite rate; quotable
 chunk +30%; answer-first in first 200 words +33% (Semrush 2026).
 
-All signals come from the REAL doc text + spaCy entities — never synthetic.
+All signals come from the REAL doc text + spaCy entities  -  never synthetic.
 """
 from __future__ import annotations
 

@@ -4,7 +4,7 @@ Auto-detects per-doc language (stdlib heuristic, no new dep), splits prompt
 coverage per geo_variant (US/UK/...), and reports per-language/per-geo
 visibility gaps. spaCy model note: en_core_web_sm default; per-doc xx models
 (xx_ent_wiki_sm family) are attempted when installed, else recorded as
-'degraded-language' — never faked.
+'degraded-language'  -  never faked.
 """
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ def multilingual_report(docs, config) -> Dict:
     gaps = []
     for lang in want:
         if langs.get(lang, 0) == 0:
-            gaps.append(f"No {lang} documents harvested — add {lang} queries or feeds.")
+            gaps.append(f"No {lang} documents harvested  -  add {lang} queries or feeds.")
     if geos:
         gaps.append(f"Geo split {geos}: re-run per geo_variant prompt prefix for local SoV deltas.")
     return {"lang_counts": dict(langs), "wanted": want, "geo_variants": geos,

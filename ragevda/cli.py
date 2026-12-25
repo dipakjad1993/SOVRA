@@ -33,7 +33,7 @@ logger = get_logger("ragevda.cli")
 def _build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="sovra",
-        description="SOVRA — enterprise AI-search (GEO) share-of-voice intelligence (zero-cost, local).",
+        description="SOVRA  -  enterprise AI-search (GEO) share-of-voice intelligence (zero-cost, local).",
     )
     p.add_argument("--version", action="version", version=f"sovra {__version__}")
     p.add_argument("-v", "--verbose", action="store_true", help="debug logging")

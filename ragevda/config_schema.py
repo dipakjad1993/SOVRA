@@ -6,7 +6,7 @@ junior-readable validation errors BEFORE the dataclass is constructed, plus
 ``validate_dict()`` used by the FastAPI layer and CLI ``--strict`` mode.
 
 If pydantic v2 is not installed, validation degrades to the dataclass's own
-``validate()`` (fail-open with a clear log line — never silent).
+``validate()`` (fail-open with a clear log line  -  never silent).
 """
 from __future__ import annotations
 
@@ -60,7 +60,7 @@ def validate_dict(data: Dict[str, Any]) -> Dict[str, Any]:
             if total <= 0:
                 raise ValueError("visibility_weights must sum to a positive value")
             if abs(total - 1.0) > 1e-6:
-                # renormalise rather than reject — operators write 70/30
+                # renormalise rather than reject  -  operators write 70/30
                 v = {k: round(float(val) / total, 4) for k, val in v.items()}
             return v
 
@@ -93,4 +93,4 @@ def validate_dict(data: Dict[str, Any]) -> Dict[str, Any]:
     except ValidationError as exc:
         msgs = "; ".join(
             f"{'.'.join(str(x) for x in e['loc'])}: {e['msg']}" for e in exc.errors())
-        raise ValueError(f"config validation failed — {msgs}") from exc
+        raise ValueError(f"config validation failed  -  {msgs}") from exc

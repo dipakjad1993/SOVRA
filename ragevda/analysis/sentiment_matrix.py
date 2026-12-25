@@ -3,10 +3,10 @@
 CMO-ready narrative layer over analyze_sentiment():
 
 * **Matrix**: per entity, sentiment split by persona (config.personas applied
-  as query-view slices — approximated from doc source_type when persona
+  as query-view slices  -  approximated from doc source_type when persona
   labels are absent) x platform (web / reddit / youtube / tiktok / news).
 * **Word association**: top co-occurring adjectives/nouns adjacent to each
-  entity (frequency-ranked, stopword-filtered) — the "what words own you"
+  entity (frequency-ranked, stopword-filtered)  -  the "what words own you"
   view Peec/Goodie sell.
 Fail-open: empty matrix with method note when no windows exist.
 """

@@ -136,7 +136,7 @@ def build_context(config, docs: List[Document], embedder: Embedder,
     # reused from the single chunking pass above (no re-chunk). Heartbeat
     # logs keep the web progress bar moving through this silent CPU phase.
     # Perf: lowered chunks are computed ONCE per doc and reused for every
-    # entity present in that doc — the old inner loop re-lowered every chunk
+    # entity present in that doc  -  the old inner loop re-lowered every chunk
     # per entity (O(docs x chunks x entities) string work).
     for i, doc in enumerate(docs, 1):
         chunks = doc_chunks.get(doc.doc_id) or []
@@ -161,7 +161,7 @@ def build_context(config, docs: List[Document], embedder: Embedder,
 
     # 5. Entity centroids + name vectors -----------------------------
     # Centroid encodes are batched (identical math, bounded RAM) with a
-    # per-entity heartbeat — thousands of mention-chunks through a CPU
+    # per-entity heartbeat  -  thousands of mention-chunks through a CPU
     # model is otherwise minutes of silence on the progress bar.
     for ent in focus:
         stats = EntityStats(name=ent)
@@ -188,7 +188,7 @@ def build_context(config, docs: List[Document], embedder: Embedder,
         vecs = doc_chunk_vecs.get(doc.doc_id, [])
         per_topic: Dict[str, float] = {}
         if vecs:
-            mat = np.stack(vecs, axis=0)  # (n, dim) — one stack per doc, reused
+            mat = np.stack(vecs, axis=0)  # (n, dim)  -  one stack per doc, reused
             for topic, tvec in ctx.topic_vecs.items():
                 sims = mat @ tvec  # cosine (embeddings normalized)
                 per_topic[topic] = float(np.max(sims))

@@ -1,4 +1,4 @@
-"""EVAL v2 protocol — hand-labeled citation-gap precision/recall (P1 depth).
+"""EVAL v2 protocol  -  hand-labeled citation-gap precision/recall (P1 depth).
 
 v1 gates (faithfulness >= 0.75, answer relevancy >= 0.80, context
 precision/recall >= 0.70) fail the build on hallucinated math. v2 adds
@@ -7,7 +7,7 @@ correctness, compared against the RAGAS-style gate outputs.
 
 This module is the *scoring harness* (stdlib only). The labels live in
 ``eval/labels_v2.sample.json`` (schema + 5 worked examples); teams extend to
-50 with their own brand docs. No network, no models — runs in fast CI.
+50 with their own brand docs. No network, no models  -  runs in fast CI.
 
 Schema per label:
   {"doc_id": str, "url": str, "entity": str,

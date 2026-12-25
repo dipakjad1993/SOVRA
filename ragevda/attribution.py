@@ -1,13 +1,13 @@
-"""GSC + GA4 attribution (P1) — wired, not stubbed.
+"""GSC + GA4 attribution (P1)  -  wired, not stubbed.
 
 * GSC Search Generative AI Performance report (UK Jun 3 2026, global Aug
   2026): impressions-only pull (service-account JSON via ``gsc_credentials``
-  path). No queries exist in the AI report — AI Mode queries are pulled from
+  path). No queries exist in the AI report  -  AI Mode queries are pulled from
   the regular Performance report. Pair with GA4 LLM referrals
   (chatgpt.com / perplexity.ai / gemini.google.com / claude.ai).
 * GA4: Data API channel split when ``ga4_property`` is set.
 * Slack: posts drift/visibility alerts to ``drift_webhook_url`` when set.
-All numbers are real API pulls or explicit ``{"configured": False}`` — never
+All numbers are real API pulls or explicit ``{"configured": False}``  -  never
 synthesised. Every external import is lazy so LITE boot stays light.
 """
 from __future__ import annotations

@@ -1,10 +1,10 @@
 """Answer-volatility + citation-decay tracker (P0 credibility).
 
-Why this exists: a single-sample "visibility score" is meaningless — LLM
+Why this exists: a single-sample "visibility score" is meaningless  -  LLM
 answers vary run to run (probabilistic noise). Profound's killer feature is
 Citation Decay week-over-week; this is the $0 auditable equivalent.
 
-Inputs are REAL report evidence only — never synthesised:
+Inputs are REAL report evidence only  -  never synthesised:
 
 * ``answer_repeats`` samples per prompt -> mean +/- stdev per entity/topic
   (pass ``samples`` explicitly; when absent we report ``n=1`` honestly and
@@ -31,7 +31,7 @@ def summarize_repeats(samples: List[float]) -> Dict:
     if n == 1:
         return {"n": 1, "mean": round(vals[0], 4), "stdev": 0.0,
                 "status": "SINGLE_SAMPLE",
-                "note": "single sample — re-run with answer_repeats 5-10 for volatility",
+                "note": "single sample  -  re-run with answer_repeats 5-10 for volatility",
                 "method": "n=1, stdev not computable"}
     mean = statistics.fmean(vals)
     stdev = statistics.pstdev(vals) if n > 1 else 0.0
@@ -65,12 +65,12 @@ def volatility_report(answer_samples: Dict[str, List[float]] | None = None,
     }
     if not per_prompt:
         overall["status"] = "UNKNOWN"
-        overall["note"] = ("no repeated answer samples this run — "
+        overall["note"] = ("no repeated answer samples this run  -  "
                            "set answer_harvester: multi + answer_repeats: 5-10 "
                            "with BRAVE/TAVILY/EXA keys for real volatility")
     elif overall["prompts_with_repeats"] == 0:
         overall["status"] = "SINGLE_SAMPLE"
-        overall["note"] = "each prompt sampled once — raise answer_repeats for volatility"
+        overall["note"] = "each prompt sampled once  -  raise answer_repeats for volatility"
     else:
         ms = overall["mean_stdev"]
         overall["status"] = "STABLE" if ms < 0.08 else ("VOLATILE" if ms >= 0.15 else "WATCH")

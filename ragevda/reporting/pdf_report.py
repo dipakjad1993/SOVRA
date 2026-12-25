@@ -19,7 +19,7 @@ from typing import Any, Dict, List, Tuple
 
 
 def _rl():
-    """Lazy reportlab imports — keeps /health + web boot at ~0MB.
+    """Lazy reportlab imports  -  keeps /health + web boot at ~0MB.
 
     reportlab (~7MB + fonts) is only loaded inside build_pdf()/render path,
     never at module import. Required for Render free 512MB (RAGEVDA_LITE).
@@ -88,7 +88,7 @@ CHART_COLORS = [
 ]
 
 PRIMARY_HEX = "#6750A4"
-GRID_WIDTH = 170.0  # mm — every table/chart aligns to this single grid
+GRID_WIDTH = 170.0  # mm  -  every table/chart aligns to this single grid
 
 
 _PDF_DEPS = None
@@ -155,12 +155,12 @@ def _ensure_pdf_deps():
 
 
 def build_pdf(*args, **kwargs):
-    """Alias kept for API compat — lazy-loads reportlab then delegates."""
+    """Alias kept for API compat  -  lazy-loads reportlab then delegates."""
     return render_report_pdf(*args, **kwargs)
 
 
 # PEP 562 lazy fallback: any legacy bare reference (Paragraph, Table, mm,
-# colors, …) resolves via _ensure_pdf_deps() on first use and is cached in
+# colors, ...) resolves via _ensure_pdf_deps() on first use and is cached in
 # globals, so all 1200 lines below keep working unchanged with zero
 # import-time cost.
 def __getattr__(name: str):
@@ -193,7 +193,7 @@ def _t(s: Any, n: int = 120) -> str:
     text = "" if s is None else str(s)
     text = text.replace("\n", " ").strip()
     if len(text) > n:
-        text = text[: max(0, n - 1)] + "…"
+        text = text[: max(0, n - 1)] + "..."
     return _e(text)
 
 
@@ -202,7 +202,7 @@ def _pct(x: Any, nd: int = 1) -> str:
     try:
         v = float(x)
     except (TypeError, ValueError):
-        return "—"
+        return "-"
     if v > 1.5:  # already a percent (e.g. 18.1 = 18.1%), do not *100 again
         return f"{v:.{nd}f}%"
     return f"{v * 100:.{nd}f}%"
@@ -213,7 +213,7 @@ def _pct100(x: Any, nd: int = 1) -> str:
     try:
         return f"{float(x):.{nd}f}%"
     except (TypeError, ValueError):
-        return "—"
+        return "-"
 
 
 def _num(x: Any) -> str:
@@ -227,7 +227,7 @@ def _r(x: Any, nd: int = 3) -> str:
     try:
         return f"{float(x):.{nd}f}"
     except (TypeError, ValueError):
-        return "—"
+        return " - "
 
 
 def _styles() -> Dict[str, ParagraphStyle]:
@@ -326,17 +326,17 @@ def _trunc(s: Any, n: int = 120) -> str:
     text = "" if s is None else str(s)
     text = text.replace("\n", " ").strip()
     if len(text) > n:
-        text = text[: max(0, n - 1)] + "…"
+        text = text[: max(0, n - 1)] + "..."
     return text
 
 
 def _callout(sev: str, title: str, text: str,
              styles: Dict[str, ParagraphStyle]) -> Table:
-    """Tinted issue callout box with a bold severity bar — one per finding."""
+    """Tinted issue callout box with a bold severity bar  -  one per finding."""
     tag = {"critical": "CRITICAL", "high": "HIGH RISK",
            "medium": "WATCH", "good": "STRENGTH"}.get(sev, sev.upper())
     html = (f'<font color="{CALL_BAR.get(sev, PRIMARY).hexval()}"><b>{tag}</b></font>'
-            f' &nbsp;—&nbsp; <b>{_e(title)}</b><br/><br/>{_e(text)}')
+            f' &nbsp; - &nbsp; <b>{_e(title)}</b><br/><br/>{_e(text)}')
     t = Table([[Paragraph(html, styles["cell"])]], colWidths=[GRID_WIDTH * mm])
     t.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, -1), CALL_BG.get(sev, ALT)),
@@ -431,7 +431,7 @@ def _kpi_cards(cards: List[Tuple[str, str]], styles: Dict[str, ParagraphStyle]) 
 
 
 def _caption(text: str, styles: Dict[str, ParagraphStyle]) -> Paragraph:
-    return Paragraph(f"Figure — {_e(text)}", styles["caption"])
+    return Paragraph(f"Figure  -  {_e(text)}", styles["caption"])
 
 
 def _bar_drawing(title: str, labels: List[str], values: List[float],
@@ -457,7 +457,7 @@ def _bar_drawing(title: str, labels: List[str], values: List[float],
     bc.categoryAxis.labels.angle = 25
     bc.categoryAxis.labels.fontSize = 7
     bc.categoryAxis.labels.fillColor = MUTED
-    bc.categoryAxis.categoryNames = labels or ["—"]
+    bc.categoryAxis.categoryNames = labels or [" - "]
     bc.bars[0].fillColor = PRIMARY
     bc.bars[0].strokeColor = PRIMARY_DARK
     bc.barLabelFormat = None
@@ -571,7 +571,7 @@ def render_report_pdf(data: Dict[str, Any], job_id: str, out_path: str) -> str:
         from .issues import collect_issues as _collect_issues
 
         _issues = _collect_issues(data)
-    except Exception:  # noqa: BLE001 — callouts must never break the PDF
+    except Exception:  # noqa: BLE001  -  callouts must never break the PDF
         _issues = []
 
     # ---- doc with header rule + footer --------------------------------------
@@ -594,7 +594,7 @@ def render_report_pdf(data: Dict[str, Any], job_id: str, out_path: str) -> str:
         out_path, pagesize=A4,
         leftMargin=20 * mm, rightMargin=20 * mm,
         topMargin=22 * mm, bottomMargin=20 * mm,
-        title="RAG Corpus Entity & Vector Distance Auditor — Full Audit Report",
+        title="RAG Corpus Entity & Vector Distance Auditor  -  Full Audit Report",
         author="ragevda",
     )
     frame = Frame(doc.leftMargin, doc.bottomMargin,
@@ -607,16 +607,16 @@ def render_report_pdf(data: Dict[str, Any], job_id: str, out_path: str) -> str:
     cover_rows = [
         [Paragraph("RAG CORPUS ENTITY &amp; VECTOR DISTANCE AUDITOR", styles["cover_sub"])],
         [Paragraph("Enterprise Audit Report", styles["cover_title"])],
-        [Paragraph("Full analysis — 4 core engines · 6 RAG subfunctions · "
-                   "poisoning &amp; engine-matrix extensions · complete outputs",
+        [Paragraph("Full analysis  -  4 core engines | 6 RAG subfunctions | "
+                   "poisoning &amp; engine-matrix extensions | complete outputs",
                    styles["cover_sub"])],
         [Paragraph(
             f"Target brand: <b>{brand}</b><br/>Generated: {_e(meta.get('generated_at', ''))}"
             f" &nbsp;|&nbsp; Job <b>{_e(job_id)}</b><br/>Corpus: "
-            f"{_num(hs.get('fetched'))} fetched · {_num(cs.get('doc_count'))} clean docs · "
-            f"{_num(n_topics)} topics · {_num(n_comp)} competitors",
+            f"{_num(hs.get('fetched'))} fetched | {_num(cs.get('doc_count'))} clean docs | "
+            f"{_num(n_topics)} topics | {_num(n_comp)} competitors",
             styles["cover_meta"])],
-        [Paragraph(f"{badge} &nbsp;·&nbsp; verification {_r(di.get('verification_score'))}/100",
+        [Paragraph(f"{badge} &nbsp;|&nbsp; verification {_r(di.get('verification_score'))}/100",
                    styles["cover_badge"])],
     ]
     cover = Table(cover_rows, colWidths=[GRID_WIDTH * mm])
@@ -641,7 +641,7 @@ def render_report_pdf(data: Dict[str, Any], job_id: str, out_path: str) -> str:
     el.append(cover)
     el.append(Spacer(1, 8))
     el.append(_kpi_cards([
-        (_r(inv_idx), "RAG INVISIBILITY INDEX — lower is better"),
+        (_r(inv_idx), "RAG INVISIBILITY INDEX  -  lower is better"),
         (_pct100(sov_composite), "VECTOR SHARE OF VOICE"),
         (_r(avg_prox_all), "MEAN VECTOR PROXIMITY"),
     ], styles))
@@ -654,14 +654,14 @@ def render_report_pdf(data: Dict[str, Any], job_id: str, out_path: str) -> str:
     el.append(Spacer(1, 4))
     el.append(Paragraph(
         "How to read this report: §1 states the verdict in one page. §2 lists every "
-        "input the run executed. §3 proves the evidence is real. §§4–5 detail the four "
-        "core engines. §§6–11 detail the six RAG subfunctions. §12 covers poisoning and "
-        "per-AI-engine visibility. §§13–14 publish the complete output tables. Figures "
+        "input the run executed. §3 proves the evidence is real. §§4-5 detail the four "
+        "core engines. §§6-11 detail the six RAG subfunctions. §12 covers poisoning and "
+        "per-AI-engine visibility. §§13-14 publish the complete output tables. Figures "
         "are captioned with their method; tables repeat headers across pages.",
         styles["small"]))
 
     # ================= 1 EXECUTIVE SUMMARY =====================================
-    el.append(_section_band("1", "Executive Summary — Verdict in One Page", styles))
+    el.append(_section_band("1", "Executive Summary  -  Verdict in One Page", styles))
     el.append(Paragraph(
         f"This audit harvested <b>{_num(hs.get('fetched'))}</b> web documents "
         f"(<b>{_num(cs.get('doc_count'))}</b> after cleanroom parsing) for <b>{brand}</b> "
@@ -671,8 +671,8 @@ def render_report_pdf(data: Dict[str, Any], job_id: str, out_path: str) -> str:
         f"{_r(inv_idx)}</b> ({_pct100(inv_composite)} composite): that share of high-ranking "
         f"industry passages cites competitors while omitting the brand entirely. Its "
         f"<b>vector share of voice is {_pct100(sov_composite)}</b> at a mean proximity of "
-        f"<b>{_r(avg_prox_all)}</b> over <b>{_num(len(rows))}</b> topic × entity comparisons "
-        f"(<b>{_num(linked)}</b> linked · <b>{_num(unlinked)}</b> unlinked · "
+        f"<b>{_r(avg_prox_all)}</b> over <b>{_num(len(rows))}</b> topic x entity comparisons "
+        f"(<b>{_num(linked)}</b> linked | <b>{_num(unlinked)}</b> unlinked | "
         f"<b>{_num(omitted)}</b> omitted mentions). Evidence integrity scores "
         f"<b>{_r(di.get('verification_score'))}/100 ({badge})</b> with "
         f"{_pct100(fsum.get('live_pct'))} live sources.",
@@ -692,12 +692,12 @@ def render_report_pdf(data: Dict[str, Any], job_id: str, out_path: str) -> str:
                         f"(relevance {_r(top_target.get('topic_relevance'))})")
     dr0 = (adv.get("drift", {}) or {})
     if dr0.get("alerts"):
-        findings.append(f"{len(dr0['alerts'])} semantic-drift alerts vs the prior run — see §7.")
+        findings.append(f"{len(dr0['alerts'])} semantic-drift alerts vs the prior run  -  see §7.")
     else:
-        findings.append("Drift baseline snapshotted — the next scheduled run will produce true deltas.")
+        findings.append("Drift baseline snapshotted  -  the next scheduled run will produce true deltas.")
     for f in findings:
         el.append(Paragraph(f"• &nbsp;{_t(f, 400)}", styles["bullet"]))
-    el.append(Paragraph("Top issues — read these first", styles["h3"]))
+    el.append(Paragraph("Top issues  -  read these first", styles["h3"]))
     el.append(Paragraph(
         "Every red or amber box in this report is a computed finding, not an "
         "opinion. The four below are the highest-severity items in this run.",
@@ -707,7 +707,7 @@ def render_report_pdf(data: Dict[str, Any], job_id: str, out_path: str) -> str:
     el.append(Paragraph("30-day action plan (highest leverage first)", styles["h3"]))
     for r in recs[:5]:
         el.append(Paragraph(
-            f"<b>[{_e(r.get('priority'))}] {_t(r.get('title'), 140)}</b> — "
+            f"<b>[{_e(r.get('priority'))}] {_t(r.get('title'), 140)}</b>  -  "
             f"{_t(r.get('rationale', r.get('detail', '')), 260)}", styles["bullet"]))
     if not recs[:5]:
         el.append(_empty_note(styles, "recommendations"))
@@ -715,24 +715,24 @@ def render_report_pdf(data: Dict[str, Any], job_id: str, out_path: str) -> str:
     # ================= 2 CONTENTS ===============================================
     el.append(_section_band("2", "Contents", styles))
     for item in [
-        "3. Audit Inputs — all 11 enterprise fields actually executed",
-        "4. Methodology &amp; Verification — models, harvest, freshness, support, provenance",
-        "5. Core micro-engines 1–4 — harvester · embeddings · NER graphs · citation gaps",
-        "6. Subfunction 5 — Chunking &amp; Contextual-Window Simulator",
-        "7. Subfunction 6 — Semantic Drift Tracking &amp; Time-Series DB",
-        "8. Subfunction 7 — Local LLM Summarization &amp; Gap Analysis",
-        "9. Subfunction 8 — RAG Chunk Hallucination &amp; Sentiment Auditor",
-        "10. Subfunction 9 — Synthetic Query Generator (reverse-engineered RAG prompts)",
-        "11. Subfunction 10 — Automated Token-Density Adjuster",
-        "12. Enterprise extensions — vector-poisoning audit + engine-matrix SoV heatmap",
+        "3. Audit Inputs  -  all 11 enterprise fields actually executed",
+        "4. Methodology &amp; Verification  -  models, harvest, freshness, support, provenance",
+        "5. Core micro-engines 1-4  -  harvester | embeddings | NER graphs | citation gaps",
+        "6. Subfunction 5  -  Chunking &amp; Contextual-Window Simulator",
+        "7. Subfunction 6  -  Semantic Drift Tracking &amp; Time-Series DB",
+        "8. Subfunction 7  -  Local LLM Summarization &amp; Gap Analysis",
+        "9. Subfunction 8  -  RAG Chunk Hallucination &amp; Sentiment Auditor",
+        "10. Subfunction 9  -  Synthetic Query Generator (reverse-engineered RAG prompts)",
+        "11. Subfunction 10  -  Automated Token-Density Adjuster",
+        "12. Enterprise extensions  -  vector-poisoning audit + engine-matrix SoV heatmap",
         "13. Per-topic invisibility &amp; share-of-voice ledger",
-        "14. Outputs — proximity · citation ledger · off-page targets · action plan · provenance",
+        "14. Outputs  -  proximity | citation ledger | off-page targets | action plan | provenance",
         "Appendix A. Topic relevance thresholds &amp; methods glossary",
     ]:
         el.append(Paragraph(f"• &nbsp;{item}", styles["toc"]))
 
     # ================= 3 INPUTS ==================================================
-    el.append(_section_band("3", "Audit Inputs — All 11 Enterprise Fields", styles))
+    el.append(_section_band("3", "Audit Inputs  -  All 11 Enterprise Fields", styles))
     el.append(Paragraph(
         "Exactly what this run executed against. Re-run with edited values to extend "
         "the trend in History &amp; Trends.", styles["small"]))
@@ -743,40 +743,40 @@ def render_report_pdf(data: Dict[str, Any], job_id: str, out_path: str) -> str:
     feeds = cfg.get("content_feeds", []) or []
     cfiles = cfg.get("corpus_files", []) or []
     el.append(_kv_table([
-        ["01 · Target brand", brand],
-        ["02 · Industry topics", ", ".join(_t(x, 300) for x in topics)],
-        ["03 · Competitor entities", ", ".join(_t(x, 300) for x in comps)],
-        ["04 · Crawl depth", f'{_num(cfg.get("crawl_depth"))} pages / results per query'],
-        ["05 · Locality", _e(cfg.get("locality") or "global")],
-        ["06 · Search intent", _e(cfg.get("search_intent", ""))],
-        ["06b · Query templates", "; ".join(f'{_t(k, 40)}: {_t(v, 90)}'
-                                            for k, v in list(qt.items())[:16]) or "—"],
-        ["07 · Entity weighting", "; ".join(f"{_t(k, 40)}={_t(v, 20)}"
-                                            for k, v in list(ew.items())[:16]) or "—"],
-        ["07b · Ontology aliases", "; ".join(
+        ["01 | Target brand", brand],
+        ["02 | Industry topics", ", ".join(_t(x, 300) for x in topics)],
+        ["03 | Competitor entities", ", ".join(_t(x, 300) for x in comps)],
+        ["04 | Crawl depth", f'{_num(cfg.get("crawl_depth"))} pages / results per query'],
+        ["05 | Locality", _e(cfg.get("locality") or "global")],
+        ["06 | Search intent", _e(cfg.get("search_intent", ""))],
+        ["06b | Query templates", "; ".join(f'{_t(k, 40)}: {_t(v, 90)}'
+                                            for k, v in list(qt.items())[:16]) or " - "],
+        ["07 | Entity weighting", "; ".join(f"{_t(k, 40)}={_t(v, 20)}"
+                                            for k, v in list(ew.items())[:16]) or " - "],
+        ["07b | Ontology aliases", "; ".join(
             f"{_t(k, 40)}: {', '.join(_t(a, 40) for a in (v or [])[:6])}"
-            for k, v in list(onto.items())[:10]) or "—"],
-        ["08 · Ground-truth files", "; ".join(_t(x, 120) for x in cfiles[:8]) or "—"],
-        ["08b · Ground-truth dir", _e(cfg.get("corpus_dir") or "—")],
-        ["09 · Embedding model", _e(cfg.get("embedding_model", ""))],
-        ["09b · spaCy / sentiment",
+            for k, v in list(onto.items())[:10]) or " - "],
+        ["08 | Ground-truth files", "; ".join(_t(x, 120) for x in cfiles[:8]) or " - "],
+        ["08b | Ground-truth dir", _e(cfg.get("corpus_dir") or " - ")],
+        ["09 | Embedding model", _e(cfg.get("embedding_model", ""))],
+        ["09b | spaCy / sentiment",
          f'{_e(cfg.get("spacy_model", ""))} / {_e(di.get("sentiment_model", ""))}'],
-        ["10 · SERP footprints", "; ".join(_t(x, 130) for x in sfoot[:8]) or "—"],
-        ["11 · Content feeds", "; ".join(_t(x, 120) for x in feeds[:8]) or "—"],
-        ["Tuning · harvester",
+        ["10 | SERP footprints", "; ".join(_t(x, 130) for x in sfoot[:8]) or " - "],
+        ["11 | Content feeds", "; ".join(_t(x, 120) for x in feeds[:8]) or " - "],
+        ["Tuning | harvester",
          f'{_e(cfg.get("harvester", ""))} (prefer SearXNG: '
          f'{"yes" if cfg.get("prefer_searxng") else "no"}; '
-         f'SearXNG: {_e(cfg.get("searxng_base_url") or "—")})'],
-        ["Tuning · AI-engine matrix",
-         ", ".join(_t(x, 60) for x in (cfg.get("engine_matrix", []) or [])) or "—"],
-        ["Tuning · chunks",
+         f'SearXNG: {_e(cfg.get("searxng_base_url") or " - ")})'],
+        ["Tuning | AI-engine matrix",
+         ", ".join(_t(x, 60) for x in (cfg.get("engine_matrix", []) or [])) or " - "],
+        ["Tuning | chunks",
          f'{_num(cfg.get("chunk_tokens"))} tokens / {_num(cfg.get("chunk_overlap_tokens"))} '
          f'overlap / top-{_num(cfg.get("top_k_retrieval"))} retrieval'],
-        ["Tuning · density / synthetic",
-         f'target density {_r(cfg.get("target_entity_density"))} · '
+        ["Tuning | density / synthetic",
+         f'target density {_r(cfg.get("target_entity_density"))} | '
          f'{_num(cfg.get("synthetic_query_count"))} synthetic queries'],
-        ["Tuning · Ollama",
-         f'{_e(cfg.get("ollama_model") or "—")} @ {_e(cfg.get("ollama_base_url") or "—")}'],
+        ["Tuning | Ollama",
+         f'{_e(cfg.get("ollama_model") or " - ")} @ {_e(cfg.get("ollama_base_url") or " - ")}'],
     ], styles))
 
     # ================= 4 VERIFICATION ============================================
@@ -799,10 +799,10 @@ def render_report_pdf(data: Dict[str, Any], job_id: str, out_path: str) -> str:
                      _r(di.get("support_score")), _r(di.get("provenance_score")),
                      _r(di.get("live_score"))])],
         ["Freshness",
-         f'grade {_e(fsum.get("freshness_grade"))} · composite {_r(fsum.get("freshness_composite"))} · '
-         f'live {_pct100(fsum.get("live_pct"))} · fresh {_pct100(fsum.get("fresh_pct"))} · '
-         f'stale {_pct100(fsum.get("stale_pct"))} · median age {_r(fsum.get("median_age_days"))} d · '
-         f'p90 {_r(fsum.get("p90_age_days"))} d · p95 {_r(fsum.get("p95_age_days"))} d · '
+         f'grade {_e(fsum.get("freshness_grade"))} | composite {_r(fsum.get("freshness_composite"))} | '
+         f'live {_pct100(fsum.get("live_pct"))} | fresh {_pct100(fsum.get("fresh_pct"))} | '
+         f'stale {_pct100(fsum.get("stale_pct"))} | median age {_r(fsum.get("median_age_days"))} d | '
+         f'p90 {_r(fsum.get("p90_age_days"))} d | p95 {_r(fsum.get("p95_age_days"))} d | '
          f'{_num(fsum.get("total_sources"))} sources'],
         ["Verification score", f'{_r(di.get("verification_score"))} / 100  ({badge})'],
     ], styles))
@@ -810,31 +810,31 @@ def render_report_pdf(data: Dict[str, Any], job_id: str, out_path: str) -> str:
     el.append(Paragraph(
         "Scores derive from live harvested content and local model inference. Semantic "
         "proximity and NER are model-derived estimates; verification confirms provenance, "
-        "model authenticity and corpus integrity — not the factual truth of third-party pages.",
+        "model authenticity and corpus integrity  -  not the factual truth of third-party pages.",
         styles["small"]))
 
     # ================= 5 CORE ENGINES =============================================
-    el.append(_section_band("5", "Core Micro-Engines 1–4", styles))
+    el.append(_section_band("5", "Core Micro-Engines 1-4", styles))
     engines = [
-        ("Engine 1 · Zero-Cost Headless Web Harvester",
+        ("Engine 1 | Zero-Cost Headless Web Harvester",
          "DuckDuckGo / SearXNG / Playwright pull top pages, Reddit threads and news; "
          "BeautifulSoup / trafilatura cleanroom parsing isolates the indexable body text "
          "a RAG crawler actually ingests.",
          [f'{_num(hs.get("queries"))} queries', f'{_num(hs.get("fetched"))} pages fetched',
           f'{_num(hs.get("dedup_removed"))} duplicates removed', f'{_num(cs.get("doc_count"))} clean docs']),
-        ("Engine 2 · Local Vector Embedding &amp; Semantic Mapping",
+        ("Engine 2 | Local Vector Embedding &amp; Semantic Mapping",
          f"Paragraphs, brand and competitors projected into one vector space with "
          f"{_e(cfg.get('embedding_model', ''))}; exact cosine similarity "
-         f"(0.00 unrelated → 1.00 identical).",
+         f"(0.00 unrelated -> 1.00 identical).",
          [f'{_e(meta.get("embedding_kind", ""))}', f'{_num(len(rows))} comparisons',
           f'mean proximity {_r(avg_prox_all)}']),
-        ("Engine 3 · Local NER &amp; Knowledge Graphs",
+        ("Engine 3 | Local NER &amp; Knowledge Graphs",
          f"spaCy ({_e(cfg.get('spacy_model', ''))}) extracts ORG / PRODUCT / PERSON; "
          f"networkx co-occurrence graphs measure brand vs rival topical proximity.",
          [f'{_e(meta.get("ner_kind", ""))}', f'{_num(di.get("entities_total"))} entities',
           f'{_num(len(ent_sum))} audited']),
-        ("Engine 4 · Unlinked Authority &amp; Citation Gap Finder",
-         "Each article classified linked / unlinked-mention / omitted per entity — "
+        ("Engine 4 | Unlinked Authority &amp; Citation Gap Finder",
+         "Each article classified linked / unlinked-mention / omitted per entity  -  "
          "the signal behind the Invisibility Index and the off-page target list.",
          [f'invisibility {_r(inv_idx)}', f'{_num(cite.get("high_relevance_doc_count"))} high-rel docs',
           f'{_num(linked)} linked / {_num(unlinked)} unlinked / {_num(omitted)} omitted']),
@@ -866,7 +866,7 @@ def render_report_pdf(data: Dict[str, Any], job_id: str, out_path: str) -> str:
             buckets["Far (<0.35)"] += 1
     el.append(_bar_drawing("Comparison volume by proximity band (n=%d)" % len(vals_all),
                            list(buckets.keys()), list(buckets.values())))
-    el.append(_caption("Cosine-similarity histogram over all topic × entity comparisons. "
+    el.append(_caption("Cosine-similarity histogram over all topic x entity comparisons. "
                        "A healthy profile concentrates brand rows in Tight/Close.", styles))
     el.append(_pie_drawing("Brand + rival mentions: linked vs unlinked vs omitted",
                            [("Linked", linked), ("Unlinked", unlinked), ("Omitted", omitted)],
@@ -876,9 +876,9 @@ def render_report_pdf(data: Dict[str, Any], job_id: str, out_path: str) -> str:
 
     # ================= 6 CHUNKING ==================================================
     ch = adv.get("chunking", {}) or {}
-    el.append(_section_band("6", "Subfunction 5 · Chunking &amp; Contextual-Window Simulator", styles))
+    el.append(_section_band("6", "Subfunction 5 | Chunking &amp; Contextual-Window Simulator", styles))
     el.append(Paragraph(
-        "RAG engines retrieve 256–512 token chunks, never whole pages. Scoring full-page "
+        "RAG engines retrieve 256-512 token chunks, never whole pages. Scoring full-page "
         "vectors would create false positives, so this run split every page into real "
         "retrieval windows before embedding.", styles["body"]))
     el.append(_kv_table([
@@ -901,12 +901,12 @@ def render_report_pdf(data: Dict[str, Any], job_id: str, out_path: str) -> str:
 
     # ================= 7 DRIFT ======================================================
     dr = adv.get("drift", {}) or {}
-    el.append(_section_band("7", "Subfunction 6 · Semantic Drift Tracking &amp; Time-Series DB", styles))
+    el.append(_section_band("7", "Subfunction 6 | Semantic Drift Tracking &amp; Time-Series DB", styles))
     el.append(Paragraph(
         "AI search re-indexes continuously and vector positions move. Each run snapshots "
         f"metrics into {_t(dr.get('db_path', 'drift_timeseries.duckdb'), 120)} and diffs "
-        "against the prior run — the daily/weekly answer to “did we drift after a "
-        "competitor launch?”.", styles["body"]))
+        "against the prior run - the daily/weekly answer to \"did we drift after a "
+        "competitor launch?\".", styles["body"]))
     el.append(_kv_table([
         ["Topics tracked", _num(len(dr.get("per_topic", []) or []))],
         ["Drift alerts", _num(len(dr.get("alerts", []) or []))],
@@ -928,32 +928,32 @@ def render_report_pdf(data: Dict[str, Any], job_id: str, out_path: str) -> str:
     else:
         el.append(_empty_note(styles, "drift rows"))
     for a in (dr.get("alerts", []) or [])[:10]:
-        el.append(Paragraph(f" {_t(a.get('topic', ''), 60)} — "
+        el.append(Paragraph(f" {_t(a.get('topic', ''), 60)}  -  "
                             f"{_t(a.get('message', a.get('detail', '')), 200)}", styles["body"]))
 
     # ================= 8 LLM =========================================================
     llm = adv.get("llm", {}) or {}
-    el.append(_section_band("8", "Subfunction 7 · Local LLM Summarization &amp; Gap Analysis", styles))
+    el.append(_section_band("8", "Subfunction 7 | Local LLM Summarization &amp; Gap Analysis", styles))
     el.append(Paragraph(
-        "Ollama (Mistral / Llama 3) reads the retrieved chunks locally and answers “why "
-        "did the retriever prefer the competitor here?” as explicit brief guidance — "
+        "Ollama (Mistral / Llama 3) reads the retrieved chunks locally and answers \"why "
+        "did the retriever prefer the competitor here?\" as explicit brief guidance - "
         "no paid APIs, raw math turned into assignments.", styles["body"]))
     el.append(_kv_table([
-        ["LLM available", "yes" if llm.get("available") else "no — deterministic metrics only"],
-        ["Model", _e(llm.get("model") or "—")],
+        ["LLM available", "yes" if llm.get("available") else "no  -  deterministic metrics only"],
+        ["Model", _e(llm.get("model") or " - ")],
         ["Note", _t(llm.get("note", ""), 400)],
     ], styles))
     for r in (llm.get("rationale", []) or [])[:10]:
         if isinstance(r, dict):
             el.append(Paragraph(
-                f"• <b>{_t(r.get('topic', r.get('title', '')), 80)}</b> — "
+                f"• <b>{_t(r.get('topic', r.get('title', '')), 80)}</b>  -  "
                 f"{_t(r.get('text', r.get('rationale', '')), 300)}", styles["bullet"]))
         else:
             el.append(Paragraph(f"• {_t(r, 350)}", styles["bullet"]))
 
     # ================= 9 SENTIMENT ====================================================
     sent = adv.get("sentiment", {}) or {}
-    el.append(_section_band("9", "Subfunction 8 · Hallucination &amp; Sentiment Auditor", styles))
+    el.append(_section_band("9", "Subfunction 8 | Hallucination &amp; Sentiment Auditor", styles))
     el.append(Paragraph(
         "Visibility without framing control is liability. Every mention window is scored "
         "for sentiment polarity; negatively framed retrieval windows are flagged verbatim "
@@ -971,7 +971,7 @@ def render_report_pdf(data: Dict[str, Any], job_id: str, out_path: str) -> str:
     if brand_sent:
         try:
             el.append(_pie_drawing(
-                f"Framing of “{brand_raw}” mentions (n={brand_sent.get('mentions')})",
+                f"Framing of \"{brand_raw}\" mentions (n={brand_sent.get('mentions')})",
                 [("Positive", float(brand_sent.get("positive_pct") or 0)),
                  ("Neutral", float(brand_sent.get("neutral_pct") or 0)),
                  ("Negative", float(branch_neg(brand_sent)))],
@@ -996,7 +996,7 @@ def render_report_pdf(data: Dict[str, Any], job_id: str, out_path: str) -> str:
         el.append(_empty_note(styles, "sentiment rows"))
     rw = (sent.get("risk_windows", []) or [])[:10]
     if rw:
-        el.append(Paragraph("Flagged risk windows — verbatim evidence", styles["h3"]))
+        el.append(Paragraph("Flagged risk windows  -  verbatim evidence", styles["h3"]))
         el.append(_grid_table(["Entity", "Source", "Polarity", "Snippet"],
                               [[r.get("entity"), _trunc(r.get("title") or r.get("url"), 70),
                                 _hot(_r(r.get("polarity")), "#BA1A1A"), _trunc(r.get("snippet"), 160)]
@@ -1004,7 +1004,7 @@ def render_report_pdf(data: Dict[str, Any], job_id: str, out_path: str) -> str:
 
     # ================= 10 SYNTHETIC ====================================================
     syn = adv.get("synthetic_queries", {}) or {}
-    el.append(_section_band("10", "Subfunction 9 · Synthetic Query Generator", styles))
+    el.append(_section_band("10", "Subfunction 9 | Synthetic Query Generator", styles))
     el.append(Paragraph(
         "Competitor chunks are reverse-engineered into the exact synthetic prompts an AI "
         "engine would issue to retrieve them. Brand-targeted variants become Q&A / FAQ "
@@ -1029,12 +1029,12 @@ def render_report_pdf(data: Dict[str, Any], job_id: str, out_path: str) -> str:
 
     # ================= 11 DENSITY =======================================================
     td = adv.get("token_density", {}) or {}
-    el.append(_section_band("11", "Subfunction 10 · Automated Token-Density Adjuster", styles))
+    el.append(_section_band("11", "Subfunction 10 | Automated Token-Density Adjuster", styles))
     el.append(Paragraph(
         f"On-window brand vs leader token density per topic, with the precise token budget "
         f"to displace the leader from top-{_num(cfg.get('top_k_retrieval'))} retrieval. "
         f"{_t(td.get('method', ''), 250)} Readiness: "
-        f"<b>{_t(td.get('brand_displacement_readiness', ''), 40)}</b> · windows analyzed: "
+        f"<b>{_t(td.get('brand_displacement_readiness', ''), 40)}</b> | windows analyzed: "
         f"<b>{_num(td.get('windows_analyzed'))}</b>.", styles["body"]))
     td_all = td.get("per_topic", []) or []
     for item in _issue_callouts(_issues, styles, engine="token_density", limit=2):
@@ -1049,22 +1049,22 @@ def render_report_pdf(data: Dict[str, Any], job_id: str, out_path: str) -> str:
         el.append(_grid_table(["Topic", "Leader", "Tokens to displace", "Brand dens.",
                                "Leader dens.", "Severity"],
                               td_rows, styles, [46.0, 30.0, 30.0, 22.0, 22.0, 20.0]))
-        el.append(Paragraph("Displacement actions — how to win each topic", styles["h3"]))
+        el.append(Paragraph("Displacement actions  -  how to win each topic", styles["h3"]))
         for r in td_all[:8]:
             if r.get("action"):
-                el.append(Paragraph(f"• <b>{_t(r.get('topic'), 70)}</b> — "
+                el.append(Paragraph(f"• <b>{_t(r.get('topic'), 70)}</b>  -  "
                                     f"{_t(r.get('action'), 350)}", styles["bullet"]))
     else:
         el.append(_empty_note(styles, "token-density rows"))
 
     # ================= 12 EXTENSIONS =====================================================
     pois = adv.get("poisoning", {}) or {}
-    el.append(_section_band("12", "Extensions · Poisoning Audit + Engine-Matrix SoV", styles))
+    el.append(_section_band("12", "Extensions | Poisoning Audit + Engine-Matrix SoV", styles))
     el.append(Paragraph(
         "Low-quality co-citations drag the brand centroid toward junk topics. Spam "
         "templates, path stuffing and thin pages are machine-scored so they never "
         "masquerade as editorial authority. The engine matrix then maps every topic "
-        "against each AI surface — dominance on one engine never implies visibility "
+        "against each AI surface  -  dominance on one engine never implies visibility "
         "on another.", styles["body"]))
     el.append(_kv_table([
         ["Brand poisoning status", _e(pois.get("brand_poisoning_status", ""))],
@@ -1094,7 +1094,7 @@ def render_report_pdf(data: Dict[str, Any], job_id: str, out_path: str) -> str:
     if ecomp:
         el.append(Paragraph("Engine-composite share of voice", styles["h3"]))
         el.append(_bar_drawing(
-            "Brand SoV by AI surface — composite % (evidence-weighted)",
+            "Brand SoV by AI surface  -  composite % (evidence-weighted)",
             [short_engine(r.get("engine")) for r in ecomp],
             [float(r.get("composite_sov_pct") or 0) for r in ecomp], vmax=100))
         el.append(_caption("One bar per AI surface in the configured engine matrix. Gaps "
@@ -1107,7 +1107,7 @@ def render_report_pdf(data: Dict[str, Any], job_id: str, out_path: str) -> str:
     cells = sorted((em.get("cells", []) or []),
                    key=lambda c: int((c or {}).get("relevant_docs") or 0), reverse=True)[:20]
     if cells:
-        el.append(Paragraph("Top topic × engine cells (by evidence)", styles["h3"]))
+        el.append(Paragraph("Top topic x engine cells (by evidence)", styles["h3"]))
         el.append(_grid_table(["Topic", "Engine", "Vector SoV", "Docs", "Conf."],
                               [[c.get("topic"), c.get("engine"), _pct100(c.get("vector_sov_pct")),
                                 _num(c.get("relevant_docs")), _r(c.get("confidence"))]
@@ -1117,7 +1117,7 @@ def render_report_pdf(data: Dict[str, Any], job_id: str, out_path: str) -> str:
     el.append(_section_band("13", "Per-Topic Invisibility &amp; Share-of-Voice Ledger", styles))
     el.append(Paragraph(
         "Per topic: relevant docs, brand vs rival presence, invisibility % and vector "
-        "share of voice. Sort target: high invisibility × high relevance.", styles["body"]))
+        "share of voice. Sort target: high invisibility x high relevance.", styles["body"]))
     inv_sorted = sorted(
         per_topic,
         key=lambda r: (int(r.get("relevant_docs") or 0)
@@ -1126,7 +1126,7 @@ def render_report_pdf(data: Dict[str, Any], job_id: str, out_path: str) -> str:
     top10 = inv_sorted[:10]
     if top10:
         el.append(_bar_drawing(
-            "Top 10 priority topics by invisibility % (bar) — relevance-weighted order",
+            "Top 10 priority topics by invisibility % (bar)  -  relevance-weighted order",
             [_t(r.get("topic"), 14) for r in top10],
             [float(r.get("topic_invisibility_pct") or 0) for r in top10], vmax=100))
         el.append(_caption("Invisibility % per priority topic. Pair with the ledger below: "
@@ -1149,12 +1149,12 @@ def render_report_pdf(data: Dict[str, Any], job_id: str, out_path: str) -> str:
         el.append(_empty_note(styles, "per-topic rows"))
 
     # ================= 14 OUTPUTS ===========================================================
-    el.append(_section_band("14", "Outputs — Complete Results", styles))
+    el.append(_section_band("14", "Outputs  -  Complete Results", styles))
     el.append(Paragraph(
-        f"RAG Invisibility Index <b>{_r(inv_idx)}</b> — the share of high-ranking passages "
+        f"RAG Invisibility Index <b>{_r(inv_idx)}</b>  -  the share of high-ranking passages "
         f"where {brand} is absent while rivals are co-cited. Lower is better.",
         styles["body"]))
-    el.append(Paragraph("14.1 Semantic vector proximity — full table (brand-first, top 40)",
+    el.append(Paragraph("14.1 Semantic vector proximity  -  full table (brand-first, top 40)",
                         styles["h3"]))
     rows_sorted = sorted(rows, key=lambda r: (
         0 if str(r.get("entity", "")).lower() == brand_l else 1,
@@ -1176,7 +1176,7 @@ def render_report_pdf(data: Dict[str, Any], job_id: str, out_path: str) -> str:
     else:
         el.append(_empty_note(styles, "proximity rows"))
 
-    el.append(Paragraph("14.2 Entity citation ledger — linked / unlinked / omitted", styles["h3"]))
+    el.append(Paragraph("14.2 Entity citation ledger  -  linked / unlinked / omitted", styles["h3"]))
     cite_rows = [[e.get("entity"), _num(e.get("docs_total")), _num(e.get("docs_mentioned")),
                  _num(e.get("docs_linked")), _num(e.get("docs_unlinked")),
                  _num(e.get("docs_omitted")), _pct100(e.get("mention_rate_pct"))]
@@ -1207,7 +1207,7 @@ def render_report_pdf(data: Dict[str, Any], job_id: str, out_path: str) -> str:
             return _hot(_e(s), "#8A6100")
         return s
     rec_rows = [[_pri_cell(r.get("priority")),
-                 _trunc(f"{r.get('title') or ''} — "
+                 _trunc(f"{r.get('title') or ''}  -  "
                         f"{r.get('rationale', r.get('detail', '')) or ''}", 260),
                  r.get("category"), _r(r.get("score"))]
                 for r in recs[:20]]
@@ -1217,7 +1217,7 @@ def render_report_pdf(data: Dict[str, Any], job_id: str, out_path: str) -> str:
     else:
         el.append(_empty_note(styles, "recommendations"))
 
-    el.append(Paragraph("14.5 Provenance — audited sources (sample 20 of "
+    el.append(Paragraph("14.5 Provenance  -  audited sources (sample 20 of "
                         f"{_num(len(prov))})", styles["h3"]))
     el.append(Paragraph(
         "Each URL was fetched live; status, timing, content hash and freshness are read "
@@ -1225,7 +1225,7 @@ def render_report_pdf(data: Dict[str, Any], job_id: str, out_path: str) -> str:
         "sources.csv.", styles["small"]))
     prov_rows = [[p.get("domain"), p.get("top_topic"), _r(p.get("top_topic_relevance")),
                  p.get("http_status"), p.get("staleness"),
-                 "live" if p.get("live") else "—"]
+                 "live" if p.get("live") else " - "]
                 for p in prov[:20]]
     if prov_rows:
         el.append(_grid_table(["Domain", "Top topic", "Relevance", "HTTP", "Freshness", "Live"],
@@ -1235,16 +1235,16 @@ def render_report_pdf(data: Dict[str, Any], job_id: str, out_path: str) -> str:
 
     el.append(Paragraph("14.6 Deliverables shipped with this job", styles["h3"]))
     el.append(Paragraph(
-        "dashboard.html (interactive) · report.json (raw evidence) · proximity_scores.csv · "
-        "entity_citation_summary.csv · off_page_targets.csv · recommendations.csv · "
-        "share_of_voice_heatmap.csv · token_density_adjuster.csv · sentiment_audit.csv · "
-        "poisoning_sources.csv · semantic_drift.csv · synthetic_retrieval_queries.csv · "
-        "rag_content_brief.md · schema_jsonld_patch.json · this PDF. Re-run or schedule "
-        "weekly — deltas land in History &amp; Trends with per-topic drift alerts.",
+        "dashboard.html (interactive) | report.json (raw evidence) | proximity_scores.csv | "
+        "entity_citation_summary.csv | off_page_targets.csv | recommendations.csv | "
+        "share_of_voice_heatmap.csv | token_density_adjuster.csv | sentiment_audit.csv | "
+        "poisoning_sources.csv | semantic_drift.csv | synthetic_retrieval_queries.csv | "
+        "rag_content_brief.md | schema_jsonld_patch.json | this PDF. Re-run or schedule "
+        "weekly  -  deltas land in History &amp; Trends with per-topic drift alerts.",
         styles["body"]))
 
     # ================= APPENDIX ==============================================================
-    el.append(_section_band("A", "Appendix · Thresholds &amp; Methods Glossary", styles))
+    el.append(_section_band("A", "Appendix | Thresholds &amp; Methods Glossary", styles))
     thresh = meta.get("topic_thresholds", {}) or {}
     if thresh:
         el.append(Paragraph("Auto-calibrated per-topic relevance thresholds", styles["h3"]))
@@ -1255,21 +1255,21 @@ def render_report_pdf(data: Dict[str, Any], job_id: str, out_path: str) -> str:
     el.append(_kv_table([
         ["Cosine proximity", "Angle between brand/entity and topic vectors; 0 unrelated, 1 identical."],
         ["RAG Invisibility Index", "Share of high-relevance passages omitting the brand while citing rivals."],
-        ["Vector share of voice", "Brand retrieval weight across topic × entity comparisons."],
+        ["Vector share of voice", "Brand retrieval weight across topic x entity comparisons."],
         ["Chunk windows", "512-token (default) retrieval windows with 64-token overlap."],
         ["Drift delta", "Current run metric minus prior run metric from the time-series DB."],
         ["Net sentiment", "Positive-window share minus negative-window share per entity."],
         ["Synthetic query", "Reverse-engineered prompt that retrieves a given chunk."],
         ["Token density", "On-window brand token share; 1.5% default displacement goal."],
         ["Machine score", "Heuristic spam signal: repetition + template phrases + link density."],
-        ["Freshness grade", "0.6 × live + 0.3 × current + 0.1 × age-known, from real HTTP dates."],
+        ["Freshness grade", "0.6 x live + 0.3 x current + 0.1 x age-known, from real HTTP dates."],
     ], styles))
 
     el.append(Spacer(1, 8))
     el.append(HRFlowable(width="100%", color=LINE))
     el.append(Paragraph(
         "Generated locally by ragevda. Figures reproduce from the job's report.json. "
-        "Decision-support artifact — not a certification of third-party content accuracy.",
+        "Decision-support artifact  -  not a certification of third-party content accuracy.",
         styles["small"]))
 
     doc.build(el)

@@ -239,7 +239,7 @@ def compute_drift(store: DriftStore, job_id: str, generated_at: str,
             prox_by_topic[r["topic"]] = r["proximity"]
 
     # Weighted per-competitor SoV (same math as invisibility.py) so each
-    # snapshot also records the STRONGEST competitor's share — the input the
+    # snapshot also records the STRONGEST competitor's share  -  the input the
     # ownership-protection score needs across runs.
     weight_map: Dict[str, float] = {}
     for k, v in (getattr(config, "entity_weighting", {}) or {}).items():
