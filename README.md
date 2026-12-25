@@ -216,16 +216,19 @@ Jobs queue persistently (SQLite, `RAGEVDA_WORKERS` pool). `/jobs` is a real boar
 
 ## Operator console (2026 UI)
 
+The web UI is designed as an operator-grade, evidence-first command center: calm density, clear hierarchy, and every claim traceable to source.
+
 | Surface | What it gives an operator |
 |---|---|
-| One shell | Identical nav, active `aria-current`, theme and density controls on Audit, Jobs, History, Schedules and Settings |
+| Decision-first audit flow | 3-step workflow (Configure -> Analyze -> Decide) with a 5-field guided path, optional advanced controls, and one primary CTA |
 | Trust-first metrics | Proximity / invisibility / SoV / verification definitions on hover + focus, generated-at stamps, URL + hash + latency on every source row |
-| Calm density | Compact/comfortable toggle persisted across pages; tabular numerals so scores line up; colour reserved for exceptions |
-| Keyboard-first | `CmdK`/`Ctrl+K` palette, native `<button>` tabs with Enter/Space + `aria-selected`, skip link, assertive live region for completion/errors |
-| Data grid tables | Sticky headers, sort (`aria-sort`), row filter, column visibility, saved per-view state, 120-row pagination, per-table CSV and copy-row |
-| Recovery | Retry + correlation ID + offline/"waking the service..." states instead of a blank failure |
-| Empty states | What the view does, one-click offline demo (`/demo-run`), sample report (`/demo`) and a real "Run audit" CTA |
-| Accessibility | axe-core WCAG 2.2 AA gate in `make test-ui` and in CI; `make verify` enforces the static a11y regressions |
+| Enterprise shell | Consistent nav across Audit, Jobs, History/Trends, Schedules, Settings; active `aria-current`; sticky context; theme + density controls |
+| Evidence & reporting | Job deep links, shareable report routes, ZIP/export outputs, per-table CSV/copy, source-level provenance |
+| Real-time execution | Real SSE progress, stage labels, heartbeat/liveness, cancellable jobs, persistent jobs board |
+| Calm, readable design | Tokenized light/dark themes, tabular numerals, restrained color semantics, responsive layout, reduced-motion support |
+| Keyboard-first | `Cmd`/`Ctrl+K` palette, keyboard-operable tabs/controls, skip link, visible focus, assertive live status region |
+| Recovery & empty states | Actionable empty states, one-click offline demo (`/demo-run`), sample report (`/demo`), retry/correlation-friendly failure handling |
+| Accessibility | WCAG 2.2 AA-oriented UI patterns, semantic tables (`scope`/`aria-sort`), non-color status cues, Playwright + axe-core checks in CI |
 
 Secondary routes: `/jobs`, `/jobs/<id>`, `/api/jobs`, `/stream/<job>` (SSE), `/settings`, `/demo`, `/page/section/<job>/<engine>` (lazy engine HTML), `/files/<job>/bundle.zip`.
 

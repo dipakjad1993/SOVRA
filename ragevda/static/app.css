@@ -344,4 +344,20 @@ tbody tr:hover{background:color-mix(in srgb,var(--m3-on-surface) 2.5%,transparen
 .shell-logo,.brand-logo{background:linear-gradient(135deg,var(--sov-accent),#1d4ed8) !important;color:#fff !important;border-radius:10px !important;}
 @media (max-width:980px){.hero-enterprise{grid-template-columns:1fr;}.step-wrap{grid-template-columns:1fr;}.step-sep{display:none;}.run-bar{flex-direction:column;align-items:flex-start;}}
 @media (max-width:640px){.stat-strip{grid-template-columns:1fr 1fr;}.hero-actions{flex-direction:column;align-items:flex-start;}.m3-nav{overflow:auto;width:100%;}}
+/* Report workspace */
+.report-topbar{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap;margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--m3-outline-variant);}
+.report-topbar-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+.eyebrow{margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--sov-accent);}
+.role-block{margin-top:6px;}
+.action-toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0 12px;}
+.action-table .action-title{font-weight:600;color:var(--m3-on-surface);}
+.sev{display:inline-flex;align-items:center;padding:4px 8px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.04em;border:1px solid transparent;}
+.sev-high{background:color-mix(in srgb,#dc2626 12%,transparent);color:#b91c1c;border-color:color-mix(in srgb,#dc2626 25%,transparent);}
+.sev-med{background:color-mix(in srgb,#d97706 12%,transparent);color:#b45309;border-color:color-mix(in srgb,#d97706 25%,transparent);}
+.sev-low{background:color-mix(in srgb,#16a34a 12%,transparent);color:#15803d;border-color:color-mix(in srgb,#16a34a 25%,transparent);}
+body:not(.light) .sev-high{color:#fca5a5;} body:not(.light) .sev-med{color:#fcd34d;} body:not(.light) .sev-low{color:#86efac;}
+.evidence-row td{font-size:12px;}
+.mono-link{font-variant-numeric:tabular-nums;word-break:break-all;}
+.table-scroll .m3-table{margin:0;}
+@media (max-width:980px){.report-topbar{flex-direction:column;align-items:flex-start;}}
 @media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important;scroll-behavior:auto !important;}}

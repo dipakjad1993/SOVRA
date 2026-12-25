@@ -202,7 +202,77 @@ async function loadLazySection(sec){
       '</p><button type="button" class="m3-btn" onclick="location.reload()">Retry</button></div>';
   }
 }
-function enhance(root){ initDefs(root); enhanceTables(root); loadLazySections(root); }
+function initReportControls(root){
+  const role = root.querySelector('#roleView');
+  const blocks = root.querySelectorAll('[data-role]');
+  function applyRole(v){
+    blocks.forEach(b=>{
+      const roles=(b.getAttribute('data-role')||'').split(/\s+/);
+      b.style.display = roles.includes(v) ? '' : 'none';
+    });
+    try{ localStorage.setItem('sovra-report-role', v); }catch(e){}
+  }
+  if(role){
+    const fromUrl = new URLSearchParams(location.search).get('view');
+    const saved = (()=>{ try{return localStorage.getItem('sovra-report-role')||'exec';}catch(e){return 'exec';}})();
+    const pick = ['exec','operator','analyst'].includes(fromUrl) ? fromUrl : (['exec','operator','analyst'].includes(saved)?saved:'exec');
+    role.value = pick;
+    applyRole(role.value);
+    role.onchange=()=>{ applyRole(role.value); toast('View switched to '+role.options[role.selectedIndex].text+'.','ok'); };
+  }
+  const saveView=root.querySelector('#saveViewBtn');
+  if(saveView) saveView.onclick=()=>{
+    const state={role: role?role.value:'exec', job: (root.querySelector('#reportRoot')||{}).dataset?.job || lastJob, at:new Date().toISOString()};
+    try{ localStorage.setItem('sovra-saved-view', JSON.stringify(state)); }catch(e){}
+    try{ const u=new URL(location.href); u.searchParams.set('view', state.role); history.replaceState(history.state,'',u); }catch(e){}
+    toast('View saved. Link/state updated.','ok');
+  };
+  const copyExec=root.querySelector('#copyExecSummary');
+  if(copyExec) copyExec.onclick=()=>{
+    const t=(root.querySelector('#execSummaryText')||{}).textContent||'';
+    if(navigator.clipboard) navigator.clipboard.writeText(t).then(()=>toast('Executive summary copied.','ok'));
+  };
+  function rowsToCsv(rows){
+    return rows.map(r=>r.map(c=>'"'+String(c??'').replace(/"/g,'""').replace(/\s+/g,' ').trim()+'"').join(',')).join('\n');
+  }
+  function downloadCsv(name, rows){
+    const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([rowsToCsv(rows)],{type:'text/csv'}));
+    a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  }
+  const actionTable=root.querySelector('#actionTable');
+  function actionRows(){
+    if(!actionTable) return [];
+    const out=[['ID','Severity','Action','Evidence','Owner','Impact','Status']];
+    actionTable.querySelectorAll('tbody tr').forEach(tr=>{
+      const tds=Array.from(tr.querySelectorAll('td')); if(tds.length<6) return;
+      const action=tds[2].innerText.split('\n')[0].trim();
+      const evidence=(tds[2].innerText.split('\n').slice(1).join(' ')||'').trim();
+      out.push([tds[0].innerText.trim(),tds[1].innerText.trim(),action,evidence,tds[3].innerText.trim(),tds[4].innerText.trim(),tds[5].innerText.trim()]);
+    });
+    return out;
+  }
+  const expCsv=root.querySelector('#exportActionsCsv');
+  if(expCsv) expCsv.onclick=()=>{ downloadCsv('sovra-action-center.csv', actionRows()); toast('Action Center CSV exported.','ok'); };
+  const expJira=root.querySelector('#exportActionsJira');
+  if(expJira) expJira.onclick=()=>{
+    const rows=[['Summary','Description','Priority','Issue Type','Labels','Reporter']];
+    actionRows().slice(1).forEach(r=>rows.push([r[2], `Evidence: ${r[3]}\nOwner: ${r[4]}\nImpact: ${r[5]}\nStatus: ${r[6]}`, r[1], 'Task', 'sovra;geo;ai-visibility', 'sovra']));
+    downloadCsv('sovra-jira-import.csv', rows); toast('Jira CSV exported.','ok');
+  };
+  root.querySelectorAll('[data-copy-action]').forEach(btn=>{
+    btn.onclick=()=>{
+      const tr=btn.closest('tr'); const txt=tr?tr.innerText.replace(/\s+/g,' ').trim():'';
+      if(navigator.clipboard) navigator.clipboard.writeText(txt).then(()=>toast('Action copied.','ok'));
+    };
+  });
+  const copyLink=root.querySelector('[data-copy-link]');
+  if(copyLink) copyLink.onclick=()=>{
+    const url=location.origin + (lastJob?('/jobs/'+encodeURIComponent(lastJob)) : location.pathname);
+    if(navigator.clipboard) navigator.clipboard.writeText(url).then(()=>toast('Shareable link copied.','ok'));
+  };
+}
+
+function enhance(root){ initDefs(root); enhanceTables(root); initReportControls(root); loadLazySections(root); }
 enhance(document);
 
 // ---- stepper + URL state ----
@@ -647,6 +717,17 @@ const COMMANDS=[
   {label:'Toggle compact density', hint:'Action', run:()=>{ if(densityBtn) densityBtn.click(); }},
   {label:'Show deep analysis', hint:'Current job', run:()=>{ if(lastJob) goStep('features'); }},
   {label:'Show verified outputs', hint:'Current job', run:()=>{ if(lastJob) goStep('outputs'); }},
+  {label:'Switch report view: Executive', hint:'View', run:()=>{ const s=document.getElementById('roleView'); if(s){s.value='exec'; s.dispatchEvent(new Event('change'));} }},
+  {label:'Switch report view: Operator', hint:'View', run:()=>{ const s=document.getElementById('roleView'); if(s){s.value='operator'; s.dispatchEvent(new Event('change'));} }},
+  {label:'Switch report view: Analyst', hint:'View', run:()=>{ const s=document.getElementById('roleView'); if(s){s.value='analyst'; s.dispatchEvent(new Event('change'));} }},
+  {label:'Save current report view', hint:'Action', run:()=>{ const b=document.getElementById('saveViewBtn'); if(b) b.click(); else toast('Open a report to save a view.','ok'); }},
+  {label:'Open saved report view', hint:'Action', run:()=>{ try{ const v=JSON.parse(localStorage.getItem('sovra-saved-view')||'null'); if(v&&v.job){ location.href='/jobs/'+encodeURIComponent(v.job)+(v.role?('#outputs'):''); localStorage.setItem('sovra-report-role', v.role||'exec'); } else toast('No saved view yet.','ok'); }catch(e){ toast('No saved view yet.','ok'); } }},
+  {label:'Copy executive summary', hint:'Action', run:()=>{ const b=document.getElementById('copyExecSummary'); if(b) b.click(); }},
+  {label:'Copy shareable report link', hint:'Action', run:()=>{ const b=document.querySelector('[data-copy-link]'); if(b) b.click(); else if(lastJob && navigator.clipboard){ navigator.clipboard.writeText(location.origin+'/jobs/'+lastJob); toast('Shareable link copied.','ok'); } }},
+  {label:'Export Action Center CSV', hint:'Export', run:()=>{ const b=document.getElementById('exportActionsCsv'); if(b) b.click(); }},
+  {label:'Export Jira CSV', hint:'Export', run:()=>{ const b=document.getElementById('exportActionsJira'); if(b) b.click(); }},
+  {label:'Open Executive PDF', hint:'Export', run:()=>{ if(lastJob) window.open('/files/'+encodeURIComponent(lastJob)+'/report.pdf','_blank'); }},
+  {label:'Download report bundle (ZIP)', hint:'Export', run:()=>{ if(lastJob) location.href='/files/'+encodeURIComponent(lastJob)+'/bundle.zip'; }},
 ];
 function renderPalette(){
   if(!paletteList) return;

@@ -527,6 +527,91 @@ def _advanced_features_html(d: Dict[str, Any], job_id: str = "") -> str:
 # Page 3  -  Outputs summary (curated; full detail lives in the dashboard/PDF)
 # ---------------------------------------------------------------------------
 
+def _evidence_ledger_html(data: Dict[str, Any], limit: int = 250) -> str:
+    docs = data.get("docs") or data.get("sources") or []
+    rows = ""
+    for i, d in enumerate(docs[:limit]):
+        url = d.get("url") or d.get("source_url") or ""
+        title = d.get("title") or d.get("name") or url
+        status = d.get("http_status") or d.get("status") or ""
+        latency = d.get("latency_ms") or d.get("fetch_latency_ms") or d.get("latency") or ""
+        chash = d.get("content_hash") or d.get("hash") or ""
+        engine = d.get("engine") or d.get("source") or d.get("query") or ""
+        fetched = str(d.get("fetched_at") or d.get("timestamp") or d.get("generated_at") or "")[:19].replace("T", " ")
+        note = d.get("error") or d.get("note") or ("ok" if url else "n/a")
+        rows += (
+            f"<tr><td class='num'>{i+1}</td><td>{_esc(engine)[:40]}</td>"
+            f"<td><a href='{_esc(url)}' target='_blank' rel='noopener'>{_esc(str(title)[:90])}</a>"
+            f"<div class='muted' style='font-size:11px'>{_esc(url)[:120]}</div></td>"
+            f"<td>{_esc(status)}</td><td class='num'>{_esc(latency)}</td>"
+            f"<td><code>{_esc(str(chash)[:16])}</code></td><td>{_esc(fetched)}</td><td>{_esc(str(note)[:80])}</td></tr>"
+        )
+    if not rows:
+        rows = "<tr><td colspan='8' class='muted'>No source rows captured in this report payload. See dashboard/report.json for raw evidence.</td></tr>"
+    return f"""<div class="ledger-wrap">
+  <p class="hint">Evidence Ledger: every row is a source used by the audit. Filter/sort in-browser; export via table tools or CSV downloads. Hash/latency prove provenance.</p>
+  <div class="table-scroll"><table class="m3-table evidence-ledger" id="evidenceLedger">
+    <thead><tr><th>#</th><th>Engine/Source</th><th>URL / Title</th><th>Status</th><th>Latency (ms)</th><th>Content hash</th><th>Fetched</th><th>Note</th></tr></thead>
+    <tbody>{rows}</tbody></table></div>
+  <p class="verify-note">Showing {min(len(docs), limit)} of {len(docs)} sources. Full evidence: <code>report.json</code>, <code>sources.csv</code>, and dashboard.</p>
+</div>"""
+
+
+def _action_center_html(data: Dict[str, Any], job_id: str) -> str:
+    recs = list(data.get("recommendations", []) or [])
+    issues = []
+    try:
+        from . import issues as _iss
+        issues = list(_iss.collect_issues(data) or [])
+    except Exception:
+        pass
+    rows = ""
+    idx = 1
+    rec_limit = 60
+    for r in recs:
+        if idx > rec_limit:
+            break
+        title = r.get("title") or r.get("action") or "Recommendation"
+        sev = str(r.get("priority") or r.get("severity") or "medium").upper()
+        evidence = r.get("evidence") or r.get("rationale") or r.get("detail") or ""
+        owner = r.get("owner") or "SEO/GEO"
+        impact = r.get("expected_impact") or r.get("score") or ""
+        status = r.get("status") or "Open"
+        rows += (f"<tr data-action-row='1'><td class='num'>{idx}</td><td><span class='status-tag'>{_esc(sev)}</span></td>"
+                 f"<td>{_esc(title)}<div class='muted' style='font-size:11px'>{_esc(str(evidence))}</div></td>"
+                 f"<td>{_esc(owner)}</td><td>{_esc(str(impact))}</td><td>{_esc(status)}</td>"
+                 f"<td><button type='button' class='m3-btn outlined compact-btn' data-copy-action='{idx}'>Copy</button></td></tr>")
+        idx += 1
+    issue_limit = idx + 30
+    for it in issues:
+        if idx > issue_limit:
+            break
+        if isinstance(it, dict):
+            title = it.get("title") or it.get("message") or "Issue"
+            sev = str(it.get("severity") or "high").upper()
+            evidence = it.get("detail") or it.get("evidence") or ""
+        else:
+            title, sev, evidence = str(it), "HIGH", ""
+        rows += (f"<tr data-action-row='1'><td class='num'>{idx}</td><td><span class='status-tag'>{_esc(sev)}</span></td>"
+                 f"<td>{_esc(title)}<div class='muted' style='font-size:11px'>{_esc(str(evidence))}</div></td>"
+                 f"<td>Analyst</td><td>-</td><td>Open</td>"
+                 f"<td><button type='button' class='m3-btn outlined compact-btn' data-copy-action='{idx}'>Copy</button></td></tr>")
+        idx += 1
+    if not rows:
+        rows = "<tr><td colspan='7' class='muted'>No actions generated. Re-run with more topics/competitors or review evidence ledger.</td></tr>"
+    return f"""<div class="action-center">
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0 12px">
+    <button type="button" class="m3-btn outlined" id="exportActionsCsv">Export actions CSV</button>
+    <button type="button" class="m3-btn outlined" id="exportActionsJira">Export Jira CSV</button>
+    <a class="m3-btn outlined" href="/files/{_esc(job_id)}/recommendations.csv" download>Recommendations CSV</a>
+    <span class="muted">Action Center turns findings into assignable work. Export to Jira/Sheets via CSV.</span>
+  </div>
+  <div class="table-scroll"><table class="m3-table" id="actionTable">
+    <thead><tr><th>#</th><th>Severity</th><th>Action / Evidence</th><th>Owner</th><th>Expected impact</th><th>Status</th><th>Copy</th></tr></thead>
+    <tbody>{rows}</tbody></table></div>
+</div>"""
+
+
 def outputs_html(data: Dict[str, Any], job_id: str) -> str:
     """Enterprise Step-3 outputs: in-depth, longer, fully verified report.
 
@@ -707,20 +792,41 @@ def outputs_html(data: Dict[str, Any], job_id: str) -> str:
     vlabel = "VERIFIED" if di.get("verified") else "PARTIAL"
     heat = _heatmap_html(adv.get("engine_matrix", {}) or {})
     funnel = _funnel_html((adv.get("citation_funnel", {}) or {}).get("funnel", []) or [])
+    evidence_ledger = _evidence_ledger_html(data)
+    action_center = _action_center_html(data, job_id)
     share = (
         '<div class="dl-row">'
         f'<a class="dl" href="/files/{job_id}/bundle.zip" download>Download All (ZIP)</a>'
+        f'<a class="dl" href="/files/{job_id}/report.pdf" target="_blank">Executive PDF</a>'
         '<button type="button" class="dl" data-copy-link>Copy shareable link</button>'
+        '<button type="button" class="dl" id="copyExecSummary">Copy executive summary</button>'
         f'<a class="dl" href="mailto:?subject=SOVRA%20audit%20{_esc(job_id)}'
-        f'&body=Read-only%20report%3A%20{_esc("http://localhost/jobs/" + job_id)}">Email this report</a>'
-        f'<a class="dl" href="/schedules">Schedule a delivery</a>'
+        f'&body=Read-only%20report%3A%20{_esc("/jobs/" + job_id)}">Email this report</a>'
+        f'<a class="dl" href="/schedules">Schedule delivery</a>'
         '</div>'
     )
+    exec_summary = f"SOVRA audit for {brand} ({job_id}): Invisibility {_round(inv_idx)}, SoV {_round(sova)}%, mean proximity {_round(d['avg_prox'])}, verification {vscore}/100 ({vlabel}). Linked {d['linked']}, unlinked {d['unlinked']}, omitted {d['omitted']}. Top action: {(recs[0].get('title') if recs else 'review evidence ledger')}."
 
     return _scope(f"""
-    <section class="outputs">
-      <h2 class="m3-h2">Executive verdict  -  {brand}</h2>
-      {'<p class="gen-stamp">Generated <b>' + _esc(gen_at) + '</b> UTC | job ' + _esc(job_id) + ' | every figure has URL + hash + latency in sources.csv</p>' if gen_at else ''}
+    <section class="outputs" id="reportRoot" data-job="{_esc(job_id)}" data-brand="{brand}">
+      <div class="report-topbar">
+        <div>
+          <p class="eyebrow">Evidence-first report</p>
+          <h2 class="m3-h2" style="margin:0">Executive verdict - {brand}</h2>
+          {'<p class="gen-stamp">Generated <b>' + _esc(gen_at) + '</b> UTC | job ' + _esc(job_id) + ' | every figure has URL + hash + latency in sources.csv</p>' if gen_at else ''}
+        </div>
+        <div class="report-topbar-actions">
+          <label class="muted" style="font-size:12px;font-weight:600">View
+            <select id="roleView" class="m3-input" style="width:auto;min-width:170px">
+              <option value="exec">Executive</option>
+              <option value="operator">Operator</option>
+              <option value="analyst">Analyst</option>
+            </select>
+          </label>
+          <button type="button" class="m3-btn outlined" id="saveViewBtn">Save view</button>
+          <a class="m3-btn outlined" href="/files/{job_id}/report.pdf" target="_blank">Executive PDF</a>
+        </div>
+      </div>
       <div class="m3-grid">
         <div class="m3-kpi"><div class="v" style="color:var(--m3-error)">{_round(inv_idx)}</div>
           <div class="l">RAG Invisibility Index (lower = better)</div></div>
@@ -737,28 +843,39 @@ def outputs_html(data: Dict[str, Any], job_id: str) -> str:
         <div class="m3-kpi"><div class="v">{vscore}<span style="font-size:12px">/100</span></div>
           <div class="l">{_def('verification', 'Verification score (' + vlabel + ')')}</div></div>
       </div>
+      <p class="m3-lead" id="execSummaryText">{_esc(exec_summary)}</p>
       <p class="m3-lead">The <b>RAG Invisibility Index ({_round(inv_idx)})</b> is the share of
       high-ranking industry passages where <b>{brand}</b> is absent while rivals are co-cited.
       <b>Vector Share of Voice ({_round(sova)}%)</b> is the brand's retrieval weight across all
       topic x entity comparisons. Mean proximity <b>{_round(d['avg_prox'])}</b> over
       <b>{_num(d['n_prox'])}</b> comparisons ({_num(d['tight'])} tightly-bound, {_num(d['far'])} far).
       Linked <b>{_num(d['linked'])}</b> | unlinked <b>{_num(d['unlinked'])}</b> | omitted
-      <b>{_num(d['omitted'])}</b>. Every number below is computed from live harvested evidence  - 
-      nothing estimated, nothing sampled away.</p>
+      <b>{_num(d['omitted'])}</b>. Every number below is computed from live harvested evidence - nothing estimated.</p>
 
-      <h2 class="m3-h2">1 | Audited inputs  -  all 11 enterprise fields (verified)</h2>
+      <div class="role-block" data-role="exec operator analyst">
+      <h2 class="m3-h2">1 | Evidence Ledger (proof first)</h2>
+      <p class="verify-note">Primary evidence for this decision: source URL, content hash, and fetch latency. Use this before acting on any KPI.</p>
+      {evidence_ledger}
+      </div>
+
+      <div class="role-block" data-role="operator analyst">
+      <h2 class="m3-h2">2 | Audited inputs - all enterprise fields (verified)</h2>
       {_stat_table(input_rows)}
-      <p class="verify-note">Inputs above are exactly what the audit executed against  -  including
-      Auto-Detect provenance where applicable. Edit any field and re-run to compare deltas in History &amp; Trends.</p>
+      <p class="verify-note">Inputs above are exactly what the audit executed against - including Auto-Detect provenance where applicable. Edit any field and re-run to compare deltas in History &amp; Trends.</p>
+      </div>
 
-      <h2 class="m3-h2">2 | Competitive leaderboard  -  mean proximity per entity</h2>
+      <div class="role-block" data-role="exec operator analyst">
+      <h2 class="m3-h2">2 | Competitive leaderboard - mean proximity per entity</h2>
       <table class="m3-table"><thead><tr><th>Entity</th><th>Mean proximity</th><th>Coverage</th><th>Side</th></tr></thead>
         <tbody>{lead_rows}</tbody></table>
+      </div>
 
+      <div class="role-block" data-role="operator analyst">
       <h2 class="m3-h2">3 | Full semantic vector proximity (brand-first, every row)</h2>
       <table class="m3-table"><thead><tr><th>Topic</th><th>Entity</th><th>Proximity</th>
         <th>Label</th><th>High-rel docs</th></tr></thead>
         <tbody>{prox_rows}</tbody></table>
+      </div>
 
       <h2 class="m3-h2">4 | Citation ledger  -  linked vs unlinked vs omitted</h2>
       <table class="m3-table"><thead><tr><th>Entity</th><th>Linked</th><th>Unlinked</th><th>Omitted</th><th>Rate</th></tr></thead>
@@ -799,10 +916,10 @@ def outputs_html(data: Dict[str, Any], job_id: str) -> str:
       model authenticity and freshness grades  -  <b>verified = all live checks passed</b>. Raw evidence
       ships in <span class="m3-code">report.json</span> and <span class="m3-code">/api/verify/{job_id}</span>.</p>
 
-      <h2 class="m3-h2">12 | Download &amp; share the full deliverables</h2>
+      <div class="role-block" data-role="exec operator analyst">
+      <h2 class="m3-h2">13 | Download, share, and handoff</h2>
       {share}
       {downloads}
-      <p class="verify-note">Next: re-run or schedule this brand weekly  -  deltas land automatically in
-      <b>History &amp; Trends</b> with per-topic drift alerts. Target the off-page list top-down; each win
-      moves both invisibility and share-of-voice in the next audit.</p>
+      <p class="verify-note">Next: re-run or schedule this brand weekly - deltas land in <b>History &amp; Trends</b>. Use Action Center exports for Jira/Sheets and the Evidence Ledger for defensible stakeholder review.</p>
+      </div>
     </section>""")
