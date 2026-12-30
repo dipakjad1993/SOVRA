@@ -63,7 +63,7 @@ dev = [
     "pytest>=8,<10",
     "ruff>=0.4,<1",
     "pip-audit>=2.7,<3",
-    "mypy>=1.10,<2",
+    "mypy>=1.10,<3",
 ]
 enterprise = ["faiss-cpu>=1.8.0,<2", "opentelemetry-instrumentation-fastapi>=0.44.0,<1"]
 full = ["faiss-cpu>=1.8.0,<2", "opentelemetry-instrumentation-fastapi>=0.44.0,<1"]
